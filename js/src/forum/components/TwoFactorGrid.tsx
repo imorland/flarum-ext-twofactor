@@ -8,6 +8,7 @@ import Tooltip from 'flarum/common/components/Tooltip';
 import TwoFactorEnableModal from './TwoFactorEnableModal';
 import TwoFactorDisableConfirmModal from './TwoFactorDisableConfirmModal ';
 import TwoFactorChangeDeviceModal from './TwoFactorChangeDeviceModal';
+import TwoFactorTestModal from './TwoFactorTestModal';
 import type Mithril from 'mithril';
 import User from 'flarum/common/models/User';
 
@@ -65,6 +66,23 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
 
     // Only continue to add other items if Two Factor Authentication is enabled
     if (!this.twoFactorEnabled) return items;
+
+    // The check runs against the signed-in user's own authenticator.
+    if (this.user === app.session.user) {
+      items.add(
+        'testCode',
+        <TwoFactorGridItem
+          icon="fas fa-check-double"
+          title={app.translator.trans('ianm-twofactor.forum.security.test_code_title')}
+          value={app.translator.trans('ianm-twofactor.forum.security.test_code_description')}
+          action={
+            <Button className="Button" onclick={() => app.modal.show(TwoFactorTestModal)}>
+              {app.translator.trans('ianm-twofactor.forum.security.test_code_button')}
+            </Button>
+          }
+        />
+      );
+    }
 
     // Add change device option
     items.add(

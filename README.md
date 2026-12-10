@@ -16,7 +16,7 @@ This extension requires a minimum of PHP 8.1, due to a 3rd party library constra
 - Protects `login`, `forgot password` endpoints
 - Integrates with `fof/oauth` to protect OAuth logins to protected accounts
 - 2FA Enabled/Disabled notifications
-- 2FA Status page
+- 2FA Status page, with a check that your authentication app's codes are accepted
 - Backup/recovery codes
 - Option to delete developer access tokens after X days of no usage
 - Applies group 2FA requirements to applications connected through `flarum/oauth-provider`
