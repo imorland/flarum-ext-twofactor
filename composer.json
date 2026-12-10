@@ -19,7 +19,7 @@
     "require": {
         "flarum/core": "^2.1.0-beta.1",
         "spomky-labs/otphp": "^11.2",
-        "endroid/qr-code": "^4.8"
+        "endroid/qr-code": "^6.0.3"
     },
     "authors": [
         {

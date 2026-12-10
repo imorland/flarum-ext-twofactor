@@ -6,7 +6,7 @@ A [Flarum](http://flarum.org) extension. 2FA for Flarum
 
 ## Requirements
 
-This extension requires a minimum of PHP 8.1, due to a 3rd party library constraint.
+This extension requires PHP 8.3 or later.
 
 ## Features
 
