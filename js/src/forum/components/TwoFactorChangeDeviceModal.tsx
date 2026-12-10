@@ -267,6 +267,7 @@ export default class TwoFactorChangeDeviceModal extends Modal<TwoFactorChangeDev
       .then((response: any) => {
         const { backupCodes } = response as { backupCodes: string[] };
         this.backupCodes = backupCodes;
+        this.user.pushAttributes({ backupCodesRemaining: backupCodes.length });
         this.status = 'displayBackupCodes';
         this.loading = false;
         m.redraw();

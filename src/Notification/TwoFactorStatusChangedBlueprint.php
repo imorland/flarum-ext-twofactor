@@ -16,23 +16,24 @@ use Flarum\Notification\AlertableInterface;
 use Flarum\Notification\Blueprint\BlueprintInterface;
 use Flarum\Notification\MailableInterface;
 use Flarum\User\User;
+use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
 
 class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInterface, AlertableInterface
 {
-    public function __construct(public Enabled|Disabled|DeviceChanged $event)
+    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event)
     {
     }
 
     public function getFromUser(): ?\Flarum\User\User
     {
-        if ($this->event instanceof Enabled || $this->event instanceof DeviceChanged) {
-            return $this->event->user;
+        if ($this->event instanceof Disabled) {
+            return $this->event->actor;
         }
 
-        return $this->event->actor;
+        return $this->event->user;
     }
 
     public function getSubject(): ?\Flarum\Database\AbstractModel
@@ -51,6 +52,7 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
             $this->event instanceof Enabled => 'enabled',
             $this->event instanceof Disabled => 'disabled',
             $this->event instanceof DeviceChanged => 'device_changed',
+            $this->event instanceof BackupCodesRegenerated => 'backup_codes_regenerated',
         };
     }
 
@@ -75,8 +77,22 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
 
     public function getEmailSubject(\Flarum\Locale\TranslatorInterface $translator): string
     {
+        if ($this->event instanceof BackupCodesRegenerated) {
+            return $translator->trans('ianm-twofactor.email.subject.backup_codes_regenerated');
+        }
+
         return $translator->trans('ianm-twofactor.email.subject.status_changed', [
             '{type}' => $translator->trans('ianm-twofactor.email.status_type.'.$this->type()),
         ]);
+    }
+
+    /**
+     * New backup codes don't change whether 2FA is on, so they have their own wording.
+     */
+    public function emailBodyKey(): string
+    {
+        return $this->event instanceof BackupCodesRegenerated
+            ? 'ianm-twofactor.email.body.backup_codes_regenerated'
+            : 'ianm-twofactor.email.body.status_changed';
     }
 }

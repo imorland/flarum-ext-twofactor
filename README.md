@@ -17,7 +17,7 @@ This extension requires PHP 8.3 or later.
 - Integrates with `fof/oauth` to protect OAuth logins to protected accounts
 - 2FA Enabled/Disabled notifications
 - 2FA Status page, with a check that your authentication app's codes are accepted
-- Backup/recovery codes
+- Backup/recovery codes, which users can regenerate from their security page
 - Option to delete developer access tokens after X days of no usage
 - Applies group 2FA requirements to applications connected through `flarum/oauth-provider`
 - `is:2fa` filter on the admin user list for those who may see 2FA status
@@ -70,6 +70,7 @@ When [`flarum/audit`](https://docs.flarum.org/extensions/audit) is enabled, thes
 - `user.two_factor_enabled`: a user enabled 2FA
 - `user.two_factor_disabled`: 2FA was disabled, by the user or by someone allowed to manage 2FA for others
 - `user.two_factor_device_changed`: a user moved 2FA to a new device
+- `user.two_factor_backup_codes_regenerated`: a user replaced their backup codes with a new set
 - `user.two_factor_backup_code_used`: a backup code was used (payload includes how many remain)
 - `group.two_factor_required` / `group.two_factor_not_required`: an admin changed whether a group requires 2FA
 

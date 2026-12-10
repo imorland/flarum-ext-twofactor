@@ -9,6 +9,7 @@ import TwoFactorEnableModal from './TwoFactorEnableModal';
 import TwoFactorDisableConfirmModal from './TwoFactorDisableConfirmModal ';
 import TwoFactorChangeDeviceModal from './TwoFactorChangeDeviceModal';
 import TwoFactorTestModal from './TwoFactorTestModal';
+import TwoFactorRegenerateBackupCodesModal from './TwoFactorRegenerateBackupCodesModal';
 import type Mithril from 'mithril';
 import User from 'flarum/common/models/User';
 
@@ -20,7 +21,6 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
   user!: User;
   twoFactorEnabled!: boolean;
   canDisableTwoFactor!: boolean;
-  backupCodesRemaining!: number;
 
   oninit(vnode: Mithril.Vnode<ComponentAttrs, this>) {
     super.oninit(vnode);
@@ -28,7 +28,6 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
     this.user = this.attrs.user;
     this.twoFactorEnabled = this.user.twoFactorEnabled();
     this.canDisableTwoFactor = this.user.canDisable2FA();
-    this.backupCodesRemaining = this.user.backupCodesRemaining() || 0;
   }
 
   view() {
@@ -99,19 +98,22 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
       />
     );
 
+    const backupCodesRemaining = this.user.backupCodesRemaining() || 0;
+
     items.add(
       'backupCodes',
       <TwoFactorGridItem
         icon="fas fa-key"
         title={app.translator.trans('ianm-twofactor.forum.security.backup_codes_remaining')}
-        value={this.backupCodesRemaining}
-        // action={
-        //   this.backupCodesRemaining < 2 ? (
-        //     <Button className="Button Button--primary" onclick={this.generateBackupCodes.bind(this)}>
-        //       {app.translator.trans('ianm-twofactor.forum.security.generate_backup_codes_button')}
-        //     </Button>
-        //   ) : null
-        // }
+        value={backupCodesRemaining}
+        action={
+          // The endpoint only ever acts on the signed-in user, not the one this page shows.
+          app.session.user?.id() === this.user.id() && (
+            <Button className={backupCodesRemaining <= 2 ? 'Button Button--primary' : 'Button'} onclick={this.regenerateBackupCodes.bind(this)}>
+              {app.translator.trans('ianm-twofactor.forum.security.regenerate_backup_codes_button')}
+            </Button>
+          )
+        }
       />
     );
 
@@ -160,14 +162,10 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
   }
 
   onDeviceChanged() {
-    // Refresh backup codes count if needed
-    this.backupCodesRemaining = this.user.backupCodesRemaining() || 0;
     m.redraw();
   }
 
-  generateBackupCodes() {
-    // Logic to generate more backup codes
-    // Update this.backupCodesRemaining accordingly
-    m.redraw();
+  regenerateBackupCodes() {
+    app.modal.show(TwoFactorRegenerateBackupCodesModal, { user: this.user });
   }
 }

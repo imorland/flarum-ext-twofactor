@@ -70,6 +70,10 @@ ianm-twofactor:
       verify_new_device_message: Now enter a token from your new device to complete the change.
       enter_new_token: Enter token from new device
       new_backup_codes: Your New Backup Codes
+      regenerate_backup_codes_heading: Regenerate Backup Codes
+      regenerate_backup_codes_message: Enter a token from your authentication app to get a new set of backup codes. Your current backup codes will stop working.
+      regenerate_backup_codes_button: Regenerate Codes
+      regenerate_backup_codes_invalid_token: The token is incorrect. Enter a token from your authentication app; backup codes can't be used here.
       device_changed_confirmation: Your authentication device has been successfully changed.
       continue_button: Continue
       cannot_disable: The current configuration dictates that you cannot disable Two-Factor Authentication.
@@ -87,11 +91,16 @@ ianm-twofactor:
   email:
     subject:
       status_changed: Two-Factor Authentication {type} for your account
+      backup_codes_regenerated: New Two-Factor Authentication backup codes for your account
     body:
       status_changed: |
         Hello {recipient_display_name},
 
         Two-Factor Authentication has been {type} for your account on {forum_url}.
+
+        If you initiated this action, no further steps are necessary. If you did not authorize this change, please contact the forum administrators immediately.
+      backup_codes_regenerated: |
+        New Two-Factor Authentication backup codes have been generated for your account on {forum_url}. Your previous backup codes no longer work.
 
         If you initiated this action, no further steps are necessary. If you did not authorize this change, please contact the forum administrators immediately.
     status_type:
@@ -132,6 +141,7 @@ flarum-audit:
         two_factor_enabled: Enabled two-factor authentication for {username}
         two_factor_disabled: Disabled two-factor authentication for {username}
         two_factor_device_changed: Changed the two-factor authentication device for {username}
+        two_factor_backup_codes_regenerated: Regenerated the two-factor backup codes for {username}
         two_factor_backup_code_used: Used a two-factor backup code for {username} ({remaining} remaining)
       group:
         two_factor_required: Required two-factor authentication for group {name}

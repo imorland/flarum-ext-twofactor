@@ -52,6 +52,7 @@ return [
         ->post('/users/twofactor/verify-current', 'user.twofactor.verify-current', Api\Controller\VerifyCurrentDeviceController::class)
         ->post('/users/{id}/twofactor/change-device/qrcode', 'user.twofactor.change-device.qrcode', Api\Controller\GetChangeDeviceQrCodeController::class)
         ->post('/users/twofactor/change-device/verify', 'user.twofactor.change-device.verify', Api\Controller\VerifyNewDeviceController::class)
+        ->post('/users/twofactor/backup-codes', 'user.twofactor.backup-codes.regenerate', Api\Controller\RegenerateBackupCodesController::class)
         ->remove('token')
         ->post('/token', 'token', Api\Controller\CreateTwoFactorTokenController::class)
         ->post('/ianm_twofactor_logo', 'ianm_twofactor.logo', Api\Controller\UploadLogoController::class)
@@ -149,6 +150,9 @@ return [
                     'user_id' => $event->user->id,
                 ])
                 ->listen(Event\DeviceChanged::class, 'user.two_factor_device_changed', fn (Event\DeviceChanged $event) => [
+                    'user_id' => $event->user->id,
+                ])
+                ->listen(Event\BackupCodesRegenerated::class, 'user.two_factor_backup_codes_regenerated', fn (Event\BackupCodesRegenerated $event) => [
                     'user_id' => $event->user->id,
                 ])
                 ->listen(Event\BackupCodeUsed::class, 'user.two_factor_backup_code_used', fn (Event\BackupCodeUsed $event) => [

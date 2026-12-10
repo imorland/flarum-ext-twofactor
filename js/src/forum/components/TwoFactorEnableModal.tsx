@@ -215,6 +215,7 @@ export default class TwoFactorEnableModal extends Modal<TwoFactorEnableModalAttr
         (response: unknown) => {
           const { backupCodes } = response as { backupCodes: string[] };
           this.backupCodes = backupCodes;
+          this.attrs.user.pushAttributes({ backupCodesRemaining: backupCodes.length });
           this.status = 'displayBackupCodes';
         },
         // Core's default request error handler has already shown the alert.
