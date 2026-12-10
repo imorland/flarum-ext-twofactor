@@ -74,17 +74,21 @@ export default function extendLogInModal() {
     const detail = error.status === 422 ? error.response?.errors?.[0]?.detail : null;
 
     if (detail === 'two_factor_required') {
-      // Not an error to show: ask for the token instead. Render the field now so
-      // the original handler can focus it.
+      // Not an error to show: ask for the token instead.
       this.twoFactorRequired = true;
       error.alert = null;
-      m.redraw.sync();
     } else if (detail === 'two_factor_incorrect') {
       this.twoFactorToken('');
 
       if (error.alert) {
         error.alert.content = app.translator.trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message');
       }
+    }
+
+    if (detail === 'two_factor_required' || detail === 'two_factor_incorrect') {
+      // Core focuses the field while the modal is still loading, when it's disabled.
+      this.loading = false;
+      m.redraw.sync();
     }
 
     // Always hand on to the original handler, so core's messages are shown and
