@@ -14,9 +14,6 @@ namespace IanM\TwoFactor\Event;
 use Flarum\User\User;
 use Illuminate\Queue\SerializesModels;
 
-/**
- * Queued with the notification job, so the user goes in as an identifier rather than with its loaded relations, which hold the TOTP secret.
- */
 class BackupCodesRegenerated
 {
     use SerializesModels;

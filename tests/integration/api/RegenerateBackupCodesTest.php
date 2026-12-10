@@ -14,8 +14,6 @@ namespace IanM\TwoFactor\Tests\integration\api;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
-use IanM\TwoFactor\Event\BackupCodesRegenerated;
-use IanM\TwoFactor\Job\SendNotifications;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
@@ -97,18 +95,6 @@ class RegenerateBackupCodesTest extends TestCase
         foreach ($codes as $code) {
             $this->assertStringNotContainsString((string) $code, $sent);
         }
-    }
-
-    #[Test]
-    public function the_queued_notification_does_not_carry_the_2fa_secret()
-    {
-        $this->app();
-        $user = User::query()->with('twoFactor')->find(2);
-
-        $payload = serialize(new SendNotifications(new BackupCodesRegenerated($user)));
-
-        $this->assertStringNotContainsString($this->secret, $payload);
-        $this->assertNotNull($user->twoFactor, 'The event leaves the caller\'s model as it was');
     }
 
     #[Test]

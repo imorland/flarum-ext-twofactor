@@ -12,8 +12,8 @@
 namespace IanM\TwoFactor\Tests\integration;
 
 /**
- * BackupCodesRegenerated serializes its user as an identifier, so each job in its notification chain reloads the
- * user, inside the request on the sync queue: a fixed number per notification, not one per record.
+ * The 2FA events serialize their users as identifiers, so each job in a notification's chain reloads the user,
+ * inside the request on the sync queue: a fixed number per notification, not one per record.
  */
 trait ReloadsNotifiedUsers
 {

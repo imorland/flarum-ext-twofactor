@@ -16,6 +16,7 @@ use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
+use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use Illuminate\Contracts\Cache\Repository;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
@@ -24,6 +25,7 @@ class DeviceChangeTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
     use GeneratesTwoFactorCodes;
+    use ReloadsNotifiedUsers;
 
     protected function setUp(): void
     {
