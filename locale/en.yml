@@ -94,8 +94,6 @@ ianm-twofactor:
       backup_codes_regenerated: New Two-Factor Authentication backup codes for your account
     body:
       status_changed: |
-        Hello {recipient_display_name},
-
         Two-Factor Authentication has been {type} for your account on {forum_url}.
 
         If you initiated this action, no further steps are necessary. If you did not authorize this change, please contact the forum administrators immediately.
