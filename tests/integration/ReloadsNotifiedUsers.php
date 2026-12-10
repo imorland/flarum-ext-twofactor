@@ -20,6 +20,6 @@ trait ReloadsNotifiedUsers
     protected function allowedRepeatedQueries(): array
     {
         // Matched from the table name on, so a table prefix still matches.
-        return ['users" where "', 'users` where `'];
+        return ['users"."id" = ? limit ?', 'users`.`id` = ? limit ?'];
     }
 }

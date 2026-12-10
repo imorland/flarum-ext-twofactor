@@ -14,19 +14,19 @@ namespace IanM\TwoFactor\Tests\integration\api;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
-use IanM\TwoFactor\Event\BackupCodesRegenerated;
-use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
-use IanM\TwoFactor\Event\Enabled;
 use IanM\TwoFactor\Job\SendNotifications;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Queue\SerializesModels;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use ReflectionNamedType;
+use ReflectionParameter;
 
 class TwoFactorNotificationsTest extends TestCase
 {
@@ -53,14 +53,17 @@ class TwoFactorNotificationsTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Every event the notification job takes, so one added later is covered too.
+     */
     public static function events(): array
     {
-        return [
-            'enabled' => [Enabled::class],
-            'disabled' => [Disabled::class],
-            'device changed' => [DeviceChanged::class],
-            'backup codes regenerated' => [BackupCodesRegenerated::class],
-        ];
+        $type = (new ReflectionParameter([SendNotifications::class, '__construct'], 'event'))->getType();
+
+        return array_combine(
+            array_map(fn (ReflectionNamedType $type) => $type->getName(), $type->getTypes()),
+            array_map(fn (ReflectionNamedType $type) => [$type->getName()], $type->getTypes()),
+        );
     }
 
     #[Test]
@@ -70,6 +73,8 @@ class TwoFactorNotificationsTest extends TestCase
         $this->app();
         $user = User::query()->with('twoFactor')->find(2);
         $hashes = json_decode($user->twoFactor->backup_codes = json_encode([password_hash('246810', PASSWORD_BCRYPT)]), true);
+
+        $this->assertContains(SerializesModels::class, class_uses_recursive($eventClass), 'The event serializes its models as identifiers');
 
         $event = match ($eventClass) {
             Disabled::class => new Disabled($user, $user),
@@ -85,6 +90,7 @@ class TwoFactorNotificationsTest extends TestCase
 
         $restored = unserialize($payload);
         $this->assertEquals(2, $restored->event->user->id);
+        $this->assertFalse($restored->event->user->relationLoaded('twoFactor'), 'Core\'s notification jobs get the user without its 2FA record');
     }
 
     #[Test]

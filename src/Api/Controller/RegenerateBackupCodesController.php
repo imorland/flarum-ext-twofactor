@@ -15,7 +15,6 @@ use Flarum\Foundation\ValidationException;
 use Flarum\Http\RequestUtil;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
-use IanM\TwoFactor\Contracts\TotpInterface;
 use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Services\BackupCodeGenerator;
 use IanM\TwoFactor\Services\CodeVerificationThrottler;
@@ -32,7 +31,6 @@ class RegenerateBackupCodesController implements RequestHandlerInterface
     use TwoFactorAuthenticationTrait;
 
     public function __construct(
-        protected TotpInterface $totp,
         protected BackupCodeGenerator $backupCodeGenerator,
         protected Dispatcher $events,
         protected CodeVerificationThrottler $throttler,
