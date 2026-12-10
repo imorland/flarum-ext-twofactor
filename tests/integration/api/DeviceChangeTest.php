@@ -147,6 +147,28 @@ class DeviceChangeTest extends TestCase
 
         $this->assertEquals(422, $response->getStatusCode());
         $this->assertStringNotContainsString('changeToken', (string) $response->getBody());
+        $this->assertIncorrectCodeMessage($response);
+    }
+
+    #[Test]
+    public function a_wrong_new_device_code_is_refused_with_a_translated_message()
+    {
+        $changeToken = $this->verifyCurrent($this->correctCode());
+        $this->qrCode($changeToken);
+        $tempSecret = TwoFactor::query()->where('user_id', 2)->value('temp_secret');
+
+        $response = $this->verifyNew($this->wrongCode($tempSecret), $changeToken);
+
+        $this->assertEquals(422, $response->getStatusCode());
+        $this->assertIncorrectCodeMessage($response);
+    }
+
+    protected function assertIncorrectCodeMessage(ResponseInterface $response): void
+    {
+        $this->assertEquals(
+            'The 2FA token is incorrect. Please try again.',
+            json_decode((string) $response->getBody(), true)['errors'][0]['detail']
+        );
     }
 
     protected function verifyCurrent(string $code): ?string
