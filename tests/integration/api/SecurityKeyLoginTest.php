@@ -71,6 +71,27 @@ class SecurityKeyLoginTest extends TestCase
     }
 
     #[Test]
+    public function a_code_is_still_asked_for_when_no_key_challenge_can_be_issued()
+    {
+        $this->app();
+
+        // Another request holds the user's challenge list for longer than a login waits.
+        $lock = $this->app()->getContainer()->make(Repository::class)->getStore()->lock('twofactor-webauthn:assert:2:lock', 10);
+        $this->assertTrue($lock->get());
+
+        try {
+            $response = $this->token('normal');
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $error = json_decode((string) $response->getBody(), true)['errors'][0];
+        $this->assertEquals('two_factor_required', $error['detail']);
+        $this->assertArrayNotHasKey('securityKey', $error['meta'] ?? []);
+    }
+
+    #[Test]
     public function the_error_is_unchanged_for_users_without_keys()
     {
         $response = $this->token('other');

@@ -102,9 +102,7 @@ class CreateTwoFactorTokenController implements RequestHandlerInterface
     }
 
     /**
-     * The same error as a ValidationException gives, plus a new challenge for the
-     * user's security keys, as each one works once. Only someone holding the
-     * password gets this far.
+     * A new key challenge each time, as each works once; only someone holding the password gets one.
      */
     protected function twoFactorError(User $user, string $detail): ResponseInterface
     {

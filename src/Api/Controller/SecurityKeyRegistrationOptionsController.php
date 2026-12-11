@@ -21,6 +21,8 @@ use IanM\TwoFactor\Services\CodeVerificationThrottler;
 use IanM\TwoFactor\Services\SecurityKeys;
 use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
 use Laminas\Diactoros\Response\JsonResponse;
+use IanM\TwoFactor\Services\SecurityKeyException;
+use OTPHP\TOTP;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -55,7 +57,11 @@ class SecurityKeyRegistrationOptionsController implements RequestHandlerInterfac
         // browser's prompt, so a code that expires during it can't strand a new key.
         $this->assertCurrentCode($actor, $request);
 
-        return new JsonResponse($this->securityKeys->registrationOptions($actor, $actor->twoFactor));
+        try {
+            return new JsonResponse($this->securityKeys->registrationOptions($actor, $actor->twoFactor));
+        } catch (SecurityKeyException $e) {
+            throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.security_keys.'.$e->getMessage())]);
+        }
     }
 
     protected function assertCurrentCode(User $user, ServerRequestInterface $request): void
@@ -70,7 +76,12 @@ class SecurityKeyRegistrationOptionsController implements RequestHandlerInterfac
             throw new FloodingException();
         }
 
-        if (! $this->isTokenActive($code, $user)) {
+        // Not a backup code: one leaked code must not be enough to add a lasting way in.
+        $valid = SecurityKeys::isAssertion($code)
+            ? $this->securityKeys->verify($user, $code)
+            : TOTP::createFromSecret($user->twoFactor->secret)->verify($code, null, 10);
+
+        if (! $valid) {
             throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message')]);
         }
 

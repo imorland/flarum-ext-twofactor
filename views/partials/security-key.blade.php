@@ -38,7 +38,6 @@
             return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         }
 
-        // Resolves with a challenge, or with null once the outcome has been dealt with.
         function challenge() {
             if (block.dataset.securityKeyOptions) {
                 return Promise.resolve(JSON.parse(block.dataset.securityKeyOptions).publicKey);

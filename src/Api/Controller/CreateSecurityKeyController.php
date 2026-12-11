@@ -48,7 +48,8 @@ class CreateSecurityKeyController implements RequestHandlerInterface
         $name = Arr::get((array) $request->getParsedBody(), 'name');
         $name = is_string($name) ? trim($name) : '';
 
-        if ($name === '' || mb_strlen($name) > 50) {
+        // Malformed UTF-8 can be stored but not sent back as JSON; PostgreSQL refuses NUL.
+        if ($name === '' || ! mb_check_encoding($name, 'UTF-8') || preg_match('/\p{Cc}/u', $name) || mb_strlen($name) > 50) {
             throw new ValidationException(['name' => $this->translator->trans('ianm-twofactor.forum.security_keys.name_invalid')]);
         }
 

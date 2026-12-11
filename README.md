@@ -66,11 +66,11 @@ Add `--force` to skip the confirmation prompt. The user is notified, and if one 
 Users with the "Manage 2FA for other users" permission can also disable 2FA for another user from that user's security page, including users whose groups require 2FA.
 
 ### Security keys
-Once 2FA is on, users can add hardware security keys or passkeys on their security page, next to their authentication app. A key can then be used wherever a code is asked for: the log in modal, the maintenance log in page, password reset, `fof/oauth` sign-in, turning 2FA off and changing device. The app and backup codes keep working, as the way back in if a key is lost. Turning 2FA off removes the user's keys.
+Once 2FA is on, users can add hardware security keys or passkeys on their security page, next to their authentication app. A key can then be used in place of a code in the log in modal, on the maintenance log in page, for password reset, `fof/oauth` sign-in and turning 2FA off, and to confirm the current device when changing device. Testing the app's codes, setting up the new device and regenerating backup codes still need a code from the app. Adding a key needs a code from the app or a key already added; a backup code isn't accepted. The app and backup codes keep working, as the way back in if a key is lost. Turning 2FA off removes the user's keys.
 
 - Keys need the forum to be served over HTTPS (or from `localhost`), on a domain name: browsers refuse WebAuthn on an IP address.
 - Keys are tied to the host in the forum's `url` in `config.php`. If the forum moves to another domain, keys added before stop working; users can still log in with their app and add them again.
-- API clients that log in through `POST /api/token` without a browser keep using codes. When the account has keys, the `two_factor_required` and `two_factor_incorrect` errors carry a WebAuthn challenge in `meta.securityKey`, and the key's response can be sent as `twoFactorToken`.
+- API clients that log in through `POST /api/token` without a browser keep using codes. When the account has keys, the `two_factor_required` and `two_factor_incorrect` errors carry a WebAuthn challenge in `meta.securityKey`, and the key's response can be sent as `twoFactorToken`: a JSON string `{"type":"webauthn","id":…,"clientDataJSON":…,"authenticatorData":…,"signature":…}`, with the binary values base64url-encoded.
 
 ### Audit log
 When [`flarum/audit`](https://docs.flarum.org/extensions/audit) is enabled, these actions are recorded:

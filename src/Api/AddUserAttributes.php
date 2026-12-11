@@ -14,6 +14,7 @@ namespace IanM\TwoFactor\Api;
 use Flarum\Api\Context;
 use Flarum\Api\Schema;
 use Flarum\User\User;
+use Flarum\Api\Resource\UserResource;
 use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Services\BackupCodeGenerator;
 use IanM\TwoFactor\Services\SecurityKeys;
@@ -81,8 +82,10 @@ class AddUserAttributes
                         'lastUsedAt' => $key->last_used_at?->toIso8601String(),
                     ])->values()->all();
                 })
-                // Keys only exist while 2FA is on, which saves the query for everyone else.
-                ->visible(fn (User $user, Context $context): bool => $user->id === $context->getActor()->id && $this->twoFactorActive($user)),
+                // Only the security page reads it, and the actor is in every page's payload.
+                ->visible(fn (User $user, Context $context): bool => $context->showing(UserResource::class)
+                    && $user->id === $context->getActor()->id
+                    && $this->twoFactorActive($user)),
         ];
     }
 

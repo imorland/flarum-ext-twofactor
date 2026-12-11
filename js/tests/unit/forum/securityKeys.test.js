@@ -218,6 +218,36 @@ describe('the security key button in place of a code', () => {
     show.mockRestore();
   });
 
+  test('stops before the browser prompt when its dialog was closed', async () => {
+    let respond;
+    request.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+
+    const component = button([deskKey]);
+    const using = component.use();
+    component.onremove({});
+    respond({ publicKey: { challenge: 'AQID' } });
+    await using;
+
+    expect(get).not.toHaveBeenCalled();
+    expect(component.attrs.onAssertion).not.toHaveBeenCalled();
+  });
+
+  test('hands on nothing from a key touched after its dialog was closed', async () => {
+    request.mockResolvedValueOnce({ publicKey: { challenge: 'AQID' } });
+    let touch;
+    get.mockReturnValueOnce(new Promise((resolve) => (touch = resolve)));
+
+    const component = button([deskKey]);
+    const using = component.use();
+    await new Promise((resolve) => setTimeout(resolve));
+    component.onremove({});
+    touch({ rawId: bytes(4, 5), response: { clientDataJSON: bytes(1), authenticatorData: bytes(2), signature: bytes(3) } });
+    await using;
+
+    expect(get).toHaveBeenCalled();
+    expect(component.attrs.onAssertion).not.toHaveBeenCalled();
+  });
+
   test('hands on nothing when the key is not used', async () => {
     request.mockResolvedValueOnce({ publicKey: { challenge: 'AQID' } });
     get.mockRejectedValue(new Error('NotAllowedError'));

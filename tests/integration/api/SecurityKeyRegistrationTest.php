@@ -233,6 +233,30 @@ class SecurityKeyRegistrationTest extends TestCase
         $this->assertEquals(0, $this->securityKeyCount(2));
     }
 
+    public static function malformedPublicKeys(): array
+    {
+        return [
+            'a number' => ["\x05"],
+            'a map with a map for its type' => ["\xa1\x01\xa0"],
+            'EC2 with numbers for its coordinates' => ["\xa5\x01\x02\x03\x26\x20\x01\x21\x05\x22\x05"],
+            'EC2 without coordinates' => ["\xa3\x01\x02\x03\x26\x20\x01"],
+            'an array' => ["\x82\x01\x02"],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('malformedPublicKeys')]
+    public function malformed_public_keys_for_a_real_challenge_are_refused(string $coseKey)
+    {
+        $credential = (new SoftwareAuthenticator())->create($this->registrationOptions(2));
+        $credential['attestationObject'] = SoftwareAuthenticator::base64url(self::attestationWithPublicKey($coseKey));
+
+        $response = $this->register(2, 'Key', $credential);
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertEquals(0, $this->securityKeyCount(2));
+    }
+
     #[Test]
     public function the_same_key_cannot_be_added_twice()
     {
@@ -291,6 +315,20 @@ class SecurityKeyRegistrationTest extends TestCase
     }
 
     #[Test]
+    public function the_key_list_is_only_sent_with_the_users_own_profile()
+    {
+        $key = new SoftwareAuthenticator();
+        $this->register(2, 'Desk key', $key->create($this->registrationOptions(2)));
+
+        $forum = json_decode((string) $this->send($this->request('GET', '/api', ['authenticatedAs' => 2]))->getBody(), true);
+        $actor = collect($forum['included'])->first(fn ($resource) => $resource['type'] === 'users' && $resource['id'] === '2');
+
+        $this->assertNotNull($actor);
+        $this->assertArrayNotHasKey('twoFactorSecurityKeys', $actor['attributes'], 'Every page load would query the keys');
+        $this->assertEquals(['Desk key'], array_column($this->userAttributes(2, 2)['twoFactorSecurityKeys'], 'name'));
+    }
+
+    #[Test]
     public function users_without_2fa_get_no_key_list()
     {
         $this->assertArrayNotHasKey('twoFactorSecurityKeys', $this->userAttributes(3, 3));
@@ -338,6 +376,61 @@ class SecurityKeyRegistrationTest extends TestCase
         $this->assertEquals(0, $this->securityKeyCount(2));
     }
 
+    #[Test]
+    public function a_backup_code_cannot_open_the_key_prompt_and_is_not_spent()
+    {
+        $this->app();
+        TwoFactor::query()->where('user_id', 2)->update(['backup_codes' => json_encode([password_hash('13579246', PASSWORD_BCRYPT)])]);
+
+        $this->assertEquals(422, $this->options(2, '13579246')->getStatusCode());
+        $this->assertCount(1, json_decode(TwoFactor::query()->where('user_id', 2)->value('backup_codes'), true));
+    }
+
+    #[Test]
+    public function a_registered_key_can_open_the_key_prompt()
+    {
+        $key = new SoftwareAuthenticator();
+        $this->assertEquals(201, $this->register(2, 'First', $key->create($this->registrationOptions(2)))->getStatusCode());
+
+        $assertionOptions = $this->send($this->request('POST', '/api/users/twofactor/security-keys/assertion-options', ['authenticatedAs' => 2]));
+        $publicKey = json_decode((string) $assertionOptions->getBody(), true)['publicKey'];
+
+        $this->assertEquals(200, $this->options(2, $key->get($publicKey))->getStatusCode());
+    }
+
+    public static function unstorableNames(): array
+    {
+        return [
+            'malformed UTF-8' => ["Key \xC3\x28"],
+            'a NUL byte' => ["Key\0name"],
+            'a control character' => ["Key\x07"],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('unstorableNames')]
+    public function names_that_cannot_be_stored_or_shown_are_refused(string $name)
+    {
+        $credential = (new SoftwareAuthenticator())->create($this->registrationOptions(2));
+
+        // Form-encoded, so the malformed name reaches the controller as it was sent.
+        $response = $this->send($this->request('POST', '/api/users/twofactor/security-keys', ['authenticatedAs' => 2])
+            ->withParsedBody(['name' => $name, 'credential' => $credential]));
+
+        $this->assertEquals(422, $response->getStatusCode());
+        $this->assertEquals(0, $this->securityKeyCount(2));
+    }
+
+    #[Test]
+    public function the_user_handle_is_not_the_bare_user_id()
+    {
+        $first = $this->registrationOptions(2);
+        $second = $this->registrationOptions(2);
+
+        $this->assertNotEquals(SoftwareAuthenticator::base64url('2'), $first['user']['id']);
+        $this->assertEquals($first['user']['id'], $second['user']['id'], 'The handle is stable for the account');
+    }
+
     protected function options(int $userId, string $code): ResponseInterface
     {
         return $this->send($this->request('POST', '/api/users/twofactor/security-keys/options', [
@@ -374,5 +467,16 @@ class SecurityKeyRegistrationTest extends TestCase
         $response = $this->send($this->request('GET', "/api/users/$userId", ['authenticatedAs' => $actorId]));
 
         return json_decode((string) $response->getBody(), true)['data']['attributes'];
+    }
+
+    /**
+     * An attestation whose authenticator data is well formed up to the credential's public key.
+     */
+    protected static function attestationWithPublicKey(string $coseKey): string
+    {
+        $credentialId = random_bytes(16);
+        $authData = hash('sha256', 'localhost', true)."\x41".pack('N', 0).str_repeat("\0", 16).pack('n', strlen($credentialId)).$credentialId.$coseKey;
+
+        return "\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x59".pack('n', strlen($authData)).$authData;
     }
 }

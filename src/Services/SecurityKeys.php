@@ -72,7 +72,7 @@ class SecurityKeys
         $webAuthn = $this->webAuthn();
 
         $args = $webAuthn->getCreateArgs(
-            (string) $user->id,
+            $this->userHandle($user),
             $user->username,
             $user->display_name,
             self::TIMEOUT_SECONDS,
@@ -110,6 +110,11 @@ class SecurityKeys
         try {
             $data = $this->webAuthn()->processCreate($clientDataJSON, $attestationObject, $challenge, false, true, false);
         } catch (WebAuthnException|SodiumException) {
+            throw new SecurityKeyException('invalid_credential');
+        }
+
+        // The library accepts a key with an algorithm it doesn't know, without reading the key itself.
+        if (! is_string($data->credentialPublicKey) || openssl_pkey_get_public($data->credentialPublicKey) === false) {
             throw new SecurityKeyException('invalid_credential');
         }
 
@@ -171,7 +176,12 @@ class SecurityKeys
             requireUserVerification: 'discouraged'
         );
 
-        $this->rememberChallenge('assert', $user, $webAuthn->getChallenge()->getBinaryString());
+        try {
+            $this->rememberChallenge('assert', $user, $webAuthn->getChallenge()->getBinaryString());
+        } catch (SecurityKeyException) {
+            // Without a key prompt, a code still works.
+            return null;
+        }
 
         return ['publicKey' => $this->normalize($args->publicKey)];
     }
@@ -259,7 +269,17 @@ class SecurityKeys
     }
 
     /**
-     * A key added on a code from one 2FA enrolment and app must not outlive either.
+     * Two forums on one host share an RP ID, and an authenticator keeps one
+     * discoverable credential per RP ID and user handle.
+     */
+    protected function userHandle(User $user): string
+    {
+        return substr(hash('sha256', $this->config->url().'|'.$user->id, true), 0, 32);
+    }
+
+    /**
+     * A registration challenge issued on a code from one 2FA enrolment and app
+     * must not outlive either.
      */
     protected function registerPurpose(TwoFactor $enrolment): string
     {

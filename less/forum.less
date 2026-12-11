@@ -147,6 +147,14 @@
     }
 }
 
+.TwoFactorGrid-content:has(> .TwoFactorGrid-value > .TwoFactorSecurityKeys) {
+    min-width: 0;
+
+    > .TwoFactorGrid-value {
+        align-self: stretch;
+    }
+}
+
 .TwoFactorSecurityKeys {
     width: 100%;
 
@@ -175,6 +183,8 @@
 
     &-name {
         font-weight: bold;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     &-meta {
