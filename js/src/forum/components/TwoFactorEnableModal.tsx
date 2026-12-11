@@ -156,7 +156,7 @@ export default class TwoFactorEnableModal extends Modal<TwoFactorEnableModalAttr
                   />
                 </div>
                 <div className="Form-group">
-                  <Button type="submit" className="Button Button--primary" onclick={this.verifyToken.bind(this)} loading={this.loading}>
+                  <Button type="submit" className="Button Button--primary" loading={this.loading}>
                     {app.translator.trans('ianm-twofactor.forum.security.verify_button')}
                   </Button>
                 </div>
@@ -199,27 +199,33 @@ export default class TwoFactorEnableModal extends Modal<TwoFactorEnableModalAttr
   }
 
   verifyToken() {
+    if (this.loading) return;
+
+    const token = this.token();
     this.loading = true;
 
     app
       .request({
         method: 'POST',
         url: app.forum.attribute('apiUrl') + '/users/twofactor/verify',
-        body: {
-          token: this.token(),
+        body: { token },
+        timeout: 15000,
+      })
+      .then(
+        (response: unknown) => {
+          const { backupCodes } = response as { backupCodes: string[] };
+          this.backupCodes = backupCodes;
+          this.status = 'displayBackupCodes';
         },
-      })
-      .then((response: unknown) => {
-        const { backupCodes } = response as { backupCodes: string[] };
-        this.backupCodes = backupCodes;
-        this.status = 'displayBackupCodes';
-        m.redraw();
-      })
-      .catch((error) => {
-        app.alerts.show({ type: 'error' }, app.translator.trans('ianm-twofactor.forum.security.verification_failed'));
-      })
+        // Core's default request error handler has already shown the alert.
+        () => {}
+      )
       .finally(() => {
         this.loading = false;
+        m.redraw();
+
+        // A code completed while the previous one was being checked has not been sent yet.
+        if (this.status === 'displayQR' && this.token() !== token) this.verifyToken();
       });
   }
 

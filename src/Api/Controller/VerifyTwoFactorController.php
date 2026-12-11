@@ -13,6 +13,7 @@ namespace IanM\TwoFactor\Api\Controller;
 
 use Flarum\Foundation\ValidationException;
 use Flarum\Http\RequestUtil;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
 use IanM\TwoFactor\Contracts\TotpInterface;
 use IanM\TwoFactor\Event\Enabled;
@@ -31,7 +32,7 @@ class VerifyTwoFactorController implements RequestHandlerInterface
 {
     use TwoFactorAuthenticationTrait;
 
-    public function __construct(protected TotpInterface $totp, protected BackupCodeGenerator $backupCodeGenerator, protected Dispatcher $events, protected CodeVerificationThrottler $throttler)
+    public function __construct(protected TotpInterface $totp, protected BackupCodeGenerator $backupCodeGenerator, protected Dispatcher $events, protected CodeVerificationThrottler $throttler, protected TranslatorInterface $translator)
     {
     }
 
@@ -76,7 +77,7 @@ class VerifyTwoFactorController implements RequestHandlerInterface
                 'backupCodes' => $backupCodes
             ]);
         } else {
-            throw new ValidationException(['token' => 'The token is invalid.']);
+            throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message')]);
         }
     }
 }

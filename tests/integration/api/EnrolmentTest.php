@@ -35,8 +35,9 @@ class EnrolmentTest extends TestCase
             User::class => [
                 $this->normalUser(),
                 ['id' => 3, 'username' => 'fresh', 'email' => 'fresh@machine.local', 'is_email_confirmed' => 1],
+                ['id' => 4, 'username' => 'enrolling', 'email' => 'enrolling@machine.local', 'is_email_confirmed' => 1],
             ],
-            TwoFactor::class => [$this->twoFactorRow(2)],
+            TwoFactor::class => [$this->twoFactorRow(2), ['is_active' => false] + $this->twoFactorRow(4)],
         ]);
     }
 
@@ -90,6 +91,22 @@ class EnrolmentTest extends TestCase
         ]));
 
         $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function a_wrong_code_while_setting_up_is_refused_with_a_translated_message()
+    {
+        $response = $this->send($this->request('POST', '/api/users/twofactor/verify', [
+            'authenticatedAs' => 4,
+            'json' => ['token' => $this->wrongCode()],
+        ]));
+
+        $this->assertEquals(422, $response->getStatusCode());
+        $this->assertEquals(
+            'The 2FA token is incorrect. Please try again.',
+            json_decode((string) $response->getBody(), true)['errors'][0]['detail']
+        );
+        $this->assertFalse((bool) TwoFactor::query()->where('user_id', 4)->value('is_active'));
     }
 
     public static function codeEndpoints(): array
