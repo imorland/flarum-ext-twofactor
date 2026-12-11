@@ -12,9 +12,9 @@
 namespace IanM\TwoFactor\Api;
 
 use Flarum\Api\Context;
+use Flarum\Api\Resource\UserResource;
 use Flarum\Api\Schema;
 use Flarum\User\User;
-use Flarum\Api\Resource\UserResource;
 use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Services\BackupCodeGenerator;
 use IanM\TwoFactor\Services\SecurityKeys;

@@ -18,9 +18,9 @@ use Flarum\User\User;
 use IanM\TwoFactor\Data\TwoFactorData;
 use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
+use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
 use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
-use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use PHPUnit\Framework\Attributes\Test;
 
 class TwoFactorDataTest extends TestCase

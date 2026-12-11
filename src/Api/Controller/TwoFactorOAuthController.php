@@ -17,10 +17,10 @@ use Flarum\User\User;
 use FoF\OAuth\Controllers\AbstractOAuthController;
 use IanM\TwoFactor\Services\SecurityKeys;
 use Illuminate\Contracts\Cache\Store as CacheStore;
-use Illuminate\Session\Store;
-use Illuminate\Support\Arr;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Session\Store;
+use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
 
 class TwoFactorOAuthController extends AbstractHtmlController

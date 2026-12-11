@@ -26,7 +26,6 @@ use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use Illuminate\Contracts\Cache\Repository;
 use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\Http\Message\ResponseInterface;
 
 class SecurityKeyFlowsTest extends TestCase
 {
