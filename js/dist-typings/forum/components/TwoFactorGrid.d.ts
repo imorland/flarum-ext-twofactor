@@ -9,7 +9,6 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
     user: User;
     twoFactorEnabled: boolean;
     canDisableTwoFactor: boolean;
-    backupCodesRemaining: number;
     oninit(vnode: Mithril.Vnode<ComponentAttrs, this>): void;
     view(): JSX.Element;
     twoFactorItems(): ItemList<unknown>;
@@ -20,5 +19,5 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
     onTwoFactorDisabled(): void;
     changeDevice(): void;
     onDeviceChanged(): void;
-    generateBackupCodes(): void;
+    regenerateBackupCodes(): void;
 }
