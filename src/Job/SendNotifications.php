@@ -17,6 +17,8 @@ use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
+use IanM\TwoFactor\Event\SecurityKeyAdded;
+use IanM\TwoFactor\Event\SecurityKeyRemoved;
 use IanM\TwoFactor\Notification\TwoFactorStatusChangedBlueprint;
 
 /**
@@ -25,7 +27,7 @@ use IanM\TwoFactor\Notification\TwoFactorStatusChangedBlueprint;
  */
 class SendNotifications extends AbstractJob
 {
-    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event)
+    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated|SecurityKeyAdded|SecurityKeyRemoved $event)
     {
     }
 

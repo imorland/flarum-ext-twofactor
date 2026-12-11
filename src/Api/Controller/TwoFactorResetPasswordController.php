@@ -16,7 +16,9 @@ use Flarum\Forum\Controller\ResetPasswordController;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\InvalidConfirmationTokenException;
 use Flarum\User\PasswordToken;
+use IanM\TwoFactor\Services\SecurityKeys;
 use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
+use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -24,6 +26,11 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 class TwoFactorResetPasswordController extends ResetPasswordController
 {
     use TwoFactorAuthenticationTrait;
+
+    public function __construct(Factory $view, protected SecurityKeys $securityKeys)
+    {
+        parent::__construct($view);
+    }
 
     public function render(Request $request): View
     {
@@ -41,6 +48,7 @@ class TwoFactorResetPasswordController extends ResetPasswordController
             ->with('passwordToken', $token->token)
             ->with('csrfToken', $request->getAttribute('session')->token())
             ->with('hasTwoFactorEnabled', $hasTwoFactorEnabled)
+            ->with('securityKeyOptions', $hasTwoFactorEnabled ? $this->securityKeys->assertionOptions($token->user) : null)
             ->with('actorClass', RequestUtil::getActorHtmlClass($request));
     }
 }

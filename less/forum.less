@@ -146,3 +146,58 @@
         color: var(--error-color);
     }
 }
+
+.TwoFactorGrid-content:has(> .TwoFactorGrid-value > .TwoFactorSecurityKeys) {
+    min-width: 0;
+
+    > .TwoFactorGrid-value {
+        align-self: stretch;
+    }
+}
+
+.TwoFactorSecurityKeys {
+    width: 100%;
+
+    .helpText {
+        margin: 4px 0 8px;
+    }
+
+    &-list {
+        list-style: none;
+        margin: 0 0 12px;
+        padding: 0;
+    }
+
+    &-key {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--control-bg-shaded, var(--muted-more-color));
+
+        .Button {
+            margin-inline-start: auto;
+        }
+    }
+
+    &-name {
+        font-weight: bold;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &-meta {
+        color: var(--muted-color);
+        font-size: 0.9em;
+    }
+
+    &-empty {
+        color: var(--muted-color);
+        margin: 0 0 12px;
+    }
+}
+
+.TwoFactorSecurityKey .Button {
+    margin-top: 4px;
+}

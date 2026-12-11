@@ -19,7 +19,10 @@ use Flarum\Locale\TranslatorInterface;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
+use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
+use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
@@ -31,6 +34,7 @@ use Psr\Http\Message\ResponseInterface;
 class MaintenanceLoginTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
+    use UsesSecurityKeys;
 
     private const SECRET = 'OIZ2R42HL2ZNUJNJU72P4EK26CQSD5JLEC7AVH7BCBJKRCUBUPLHXQ4TCAYVFZPDAGH3QDPHWABLMT36QAKTIFPNL5NKTR2BGVIY3GY';
 
@@ -118,6 +122,35 @@ class MaintenanceLoginTest extends TestCase
             'identification' => 'normal',
             'password' => 'too-obscure',
             'twoFactorToken' => TOTP::create(self::SECRET)->now(),
+        ]);
+
+        $this->assertRedirectsToMaintenanceLogin($response);
+        $this->assertTrue(AccessToken::where('user_id', 2)->exists());
+    }
+
+    #[Test]
+    public function login_page_offers_a_security_key()
+    {
+        $page = (string) $this->send($this->htmlRequest('GET', '/maintenance/login'))->getBody();
+
+        $this->assertStringContainsString('data-security-key-login', $page);
+    }
+
+    #[Test]
+    public function form_login_with_a_security_key_logs_in()
+    {
+        $key = new SoftwareAuthenticator();
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow($key, 2, 1, 'My key', 1)]]);
+
+        // What the page's script sends first, to get a challenge.
+        $challenge = $this->send($this->request('POST', '/login', [
+            'json' => ['identification' => 'normal', 'password' => 'too-obscure'],
+        ]));
+
+        $response = $this->postLoginForm([
+            'identification' => 'normal',
+            'password' => 'too-obscure',
+            'twoFactorToken' => $key->get($this->assertionOptionsFrom($challenge)),
         ]);
 
         $this->assertRedirectsToMaintenanceLogin($response);

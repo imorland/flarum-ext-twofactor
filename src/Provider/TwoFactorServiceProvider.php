@@ -17,6 +17,7 @@ use IanM\TwoFactor\OAuth\DisabledProviderRegistry;
 use IanM\TwoFactor\Services\BackupCodeGenerator;
 use IanM\TwoFactor\Services\OtpWrapper;
 use IanM\TwoFactor\Services\QrCodeGenerator;
+use IanM\TwoFactor\Services\SecurityKeys;
 use IanM\TwoFactor\Services\TwoFactorRestrictor;
 
 class TwoFactorServiceProvider extends AbstractServiceProvider
@@ -27,6 +28,7 @@ class TwoFactorServiceProvider extends AbstractServiceProvider
         $this->container->bind(QrCodeGenerator::class);
         $this->container->bind(BackupCodeGenerator::class);
         $this->container->bind(TwoFactorRestrictor::class);
+        $this->container->bind(SecurityKeys::class);
         $this->container->singleton(DisabledProviderRegistry::class);
     }
 

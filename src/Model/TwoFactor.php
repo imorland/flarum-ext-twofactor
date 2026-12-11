@@ -57,6 +57,14 @@ class TwoFactor extends AbstractModel
         'temp_secret_created_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // The foreign key cascades too, but not where a database has foreign keys turned off.
+        static::deleted(function (self $twoFactor) {
+            SecurityKey::query()->where('two_factor_id', $twoFactor->id)->delete();
+        });
+    }
+
     /**
      * Get the user that owns this 2FA entry.
      */

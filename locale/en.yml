@@ -83,6 +83,32 @@ ianm-twofactor:
       manual_tab: Manual Setup
       scan_qr_instruction: Scan the QR code above with your authentication app, then enter the provided token to enable Two-Factor Authentication.
       manual_entry_instruction: Enter the provided code into your authentication app, then enter the generated token to enable Two-Factor Authentication.
+    security_keys:
+      heading: Security Keys
+      help: "Use a hardware security key or a passkey instead of a code from your app. Your app and backup codes keep working, so keep them in case you lose your key."
+      none: No security keys have been added yet.
+      unsupported: This browser can't use security keys.
+      add_button: Add Security Key
+      remove_button: Remove
+      added_on: "Added {date}"
+      last_used: "Last used {date}"
+      never_used: Never used
+      add_modal_title: Add a Security Key
+      name_label: Name
+      name_placeholder: e.g. YubiKey on my keychain
+      current_token_label: Token from your authentication app
+      add_submit: Continue to your security key
+      added_confirmation: Your security key has been added.
+      removed_confirmation: Your security key has been removed.
+      confirm_remove: "Remove the security key \"{name}\"? You can still sign in with your authentication app."
+      use_key_button: Use a security key
+      cancelled: The security key wasn't used. Please try again.
+      two_factor_required: Turn on 2FA with an authentication app before adding a security key.
+      too_many: "You can't add more than {count} security keys."
+      name_invalid: Give the key a name of up to 50 characters.
+      invalid_credential: The security key couldn't be added. Please try again.
+      already_registered: This security key has already been added.
+      no_keys: Your account has no security keys any more. Please use a code from your authentication app.
     log_in:
       two_factor_placeholder: "2FA Token, e.g., 123456"
       two_factor_required_message: "A valid 2FA token is required to continue."
@@ -92,6 +118,8 @@ ianm-twofactor:
     subject:
       status_changed: Two-Factor Authentication {type} for your account
       backup_codes_regenerated: New Two-Factor Authentication backup codes for your account
+      security_key_added: A security key was added to your account
+      security_key_removed: A security key was removed from your account
     body:
       status_changed: |
         Two-Factor Authentication has been {type} for your account on {forum_url}.
@@ -101,15 +129,27 @@ ianm-twofactor:
         New Two-Factor Authentication backup codes have been generated for your account on {forum_url}. Your previous backup codes no longer work.
 
         If you initiated this action, no further steps are necessary. If you did not authorize this change, please contact the forum administrators immediately.
+      security_key_added: |
+        The security key "{key_name}" was added to your account on {forum_url}. It can now be used instead of a code from your authentication app.
+
+        If you added this key, no further steps are necessary. If you did not, please contact the forum administrators immediately.
+      security_key_removed: |
+        The security key "{key_name}" was removed from your account on {forum_url}.
+
+        If you removed this key, no further steps are necessary. If you did not, please contact the forum administrators immediately.
     status_type:
       enabled: enabled
       disabled: disabled
       device_changed: device changed
+      security_key_added: security key added
+      security_key_removed: security key removed
   views:
     log_in:
       two_factor_token_placeholder: 2FA token (if enabled on your account)
       two_factor_required_message: Two-factor authentication is enabled on this account. Enter the token from your authenticator app, or a backup code.
       two_factor_incorrect_message: The 2FA token is incorrect. Please try again.
+      use_security_key_button: Use a security key
+      security_key_failed: The security key wasn't used. Please try again.
     reset_password:
       two_factor_token_label: 2FA Token
     two_factor_token:
@@ -129,7 +169,7 @@ flarum-gdpr:
   lib:
     data:
       twofactordata:
-        export_description: Exports 2FA status and encrypted backup codes.
+        export_description: Exports 2FA status and the names of security keys.
         delete_description: Deletes all data related to 2FA.
 
 flarum-audit:
@@ -141,6 +181,8 @@ flarum-audit:
         two_factor_device_changed: Changed the two-factor authentication device for {username}
         two_factor_backup_codes_regenerated: Regenerated the two-factor backup codes for {username}
         two_factor_backup_code_used: Used a two-factor backup code for {username} ({remaining} remaining)
+        two_factor_security_key_added: Added the security key "{name}" for {username}
+        two_factor_security_key_removed: Removed the security key "{name}" for {username}
       group:
         two_factor_required: Required two-factor authentication for group {name}
         two_factor_not_required: Stopped requiring two-factor authentication for group {name}

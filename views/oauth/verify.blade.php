@@ -23,6 +23,10 @@
         <input type="text" class="form-control" name="twoFactorToken" id="twoFactorTokenInput" placeholder="{{ $translator->trans('ianm-twofactor.forum.log_in.two_factor_placeholder') }}" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" required>
     </p>
 
+    @if ($securityKeyOptions)
+    @include('ianm-two-factor::partials.security-key', ['securityKeyOptions' => $securityKeyOptions])
+    @endif
+
     <p class="form-group">
       <button type="submit" class="button">{{ $translator->trans('ianm-twofactor.views.two_factor_token.submit_button') }}</button>
     </p>
