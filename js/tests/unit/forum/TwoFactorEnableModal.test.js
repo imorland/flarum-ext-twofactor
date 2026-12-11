@@ -21,6 +21,7 @@ function modal(token = '000000') {
   modal.loading = false;
   modal.token = Stream(token);
   modal.backupCodes = [];
+  modal.attrs = { user: { pushAttributes: jest.fn() } };
 
   return modal;
 }
@@ -119,5 +120,6 @@ describe('TwoFactorEnableModal', () => {
     expect(request).toHaveBeenCalledTimes(2);
     expect(request.mock.calls[1][0].body).toEqual({ token: '123456' });
     expect(enable.status).toBe('displayBackupCodes');
+    expect(enable.attrs.user.pushAttributes).toHaveBeenCalledWith({ backupCodesRemaining: 1 });
   });
 });
