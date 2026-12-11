@@ -12,9 +12,12 @@
 namespace IanM\TwoFactor\Event;
 
 use Flarum\User\User;
+use Illuminate\Queue\SerializesModels;
 
 class Enabled
 {
+    use SerializesModels;
+
     public function __construct(public User $user, public bool $withBackupCodes = false)
     {
     }

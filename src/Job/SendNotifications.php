@@ -13,14 +13,19 @@ namespace IanM\TwoFactor\Job;
 
 use Flarum\Notification\NotificationSyncer;
 use Flarum\Queue\AbstractJob;
+use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
 use IanM\TwoFactor\Notification\TwoFactorStatusChangedBlueprint;
 
+/**
+ * The events serialize their users as identifiers: a user's loaded relations, such as its 2FA record with the
+ * secret, must not end up in a stored queue payload.
+ */
 class SendNotifications extends AbstractJob
 {
-    public function __construct(public Enabled|Disabled|DeviceChanged $event)
+    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event)
     {
     }
 

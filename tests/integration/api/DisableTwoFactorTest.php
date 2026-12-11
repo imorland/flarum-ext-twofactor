@@ -18,6 +18,7 @@ use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
+use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use Illuminate\Contracts\Cache\Repository;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,6 +27,7 @@ class DisableTwoFactorTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
     use GeneratesTwoFactorCodes;
+    use ReloadsNotifiedUsers;
 
     private const SECRET = 'OIZ2R42HL2ZNUJNJU72P4EK26CQSD5JLEC7AVH7BCBJKRCUBUPLHXQ4TCAYVFZPDAGH3QDPHWABLMT36QAKTIFPNL5NKTR2BGVIY3GY';
 

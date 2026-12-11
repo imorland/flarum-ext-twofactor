@@ -22,6 +22,7 @@ use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Services\CodeVerificationThrottler;
 use IanM\TwoFactor\Services\DeviceChangeGrant;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
+use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository;
 use Laminas\Diactoros\ServerRequest;
@@ -32,6 +33,7 @@ use Psr\Http\Message\ResponseInterface;
 class CodeVerificationThrottleTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
+    use ReloadsNotifiedUsers;
     use GeneratesTwoFactorCodes;
 
     protected const NEW_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
@@ -46,6 +48,7 @@ class CodeVerificationThrottleTest extends TestCase
                 ->exemptRoute('user.twofactor.verify')
                 ->exemptRoute('user.twofactor.verify-current')
                 ->exemptRoute('user.twofactor.change-device.verify')
+                ->exemptRoute('user.twofactor.backup-codes.regenerate')
         );
 
         $this->extension('ianm-twofactor');
@@ -86,6 +89,7 @@ class CodeVerificationThrottleTest extends TestCase
             'verify current device' => ['/api/users/twofactor/verify-current', false],
             'verify new device' => ['/api/users/twofactor/change-device/verify', true],
             're-verify' => ['/api/users/twofactor/verify', false],
+            'regenerate backup codes' => ['/api/users/twofactor/backup-codes', false],
         ];
     }
 

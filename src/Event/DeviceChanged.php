@@ -12,9 +12,12 @@
 namespace IanM\TwoFactor\Event;
 
 use Flarum\User\User;
+use Illuminate\Queue\SerializesModels;
 
 class DeviceChanged
 {
+    use SerializesModels;
+
     public function __construct(public User $user)
     {
     }

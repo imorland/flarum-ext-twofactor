@@ -37,7 +37,7 @@ class BackupCodeGenerator
 
     protected function generateSingleCode(): int
     {
-        return mt_rand(100000, 999999);  // Generate a 6-digit code.
+        return random_int(100000, 999999);
     }
 
     protected function saveBackupCodesToDatabase(User $user, array $codes, bool $alreadyHashed = false): void

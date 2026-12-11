@@ -11,6 +11,7 @@
 
 namespace IanM\TwoFactor\Listener;
 
+use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
@@ -27,10 +28,10 @@ class QueueNotificationJobs
 
     public function subscribe(Dispatcher $events): void
     {
-        $events->listen([Enabled::class, Disabled::class, DeviceChanged::class], [$this, 'notify']);
+        $events->listen([Enabled::class, Disabled::class, DeviceChanged::class, BackupCodesRegenerated::class], [$this, 'notify']);
     }
 
-    public function notify(Enabled|Disabled|DeviceChanged $event): void
+    public function notify(Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event): void
     {
         $this->queue->push(
             new Job\SendNotifications($event)

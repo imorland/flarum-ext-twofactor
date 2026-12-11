@@ -21,12 +21,14 @@ use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Services\DeviceChangeGrant;
+use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Test;
 
 class AuditTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
+    use ReloadsNotifiedUsers;
 
     private const SECRET = 'OIZ2R42HL2ZNUJNJU72P4EK26CQSD5JLEC7AVH7BCBJKRCUBUPLHXQ4TCAYVFZPDAGH3QDPHWABLMT36QAKTIFPNL5NKTR2BGVIY3GY';
     private const NEW_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
@@ -127,6 +129,20 @@ class AuditTest extends TestCase
 
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertLogExists('user.two_factor_device_changed', ['user_id' => 2], 2);
+    }
+
+    #[Test]
+    public function regenerating_backup_codes_is_logged()
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/users/twofactor/backup-codes', [
+                'authenticatedAs' => 2,
+                'json' => ['token' => TOTP::createFromSecret(self::SECRET)->now()],
+            ])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertLogExists('user.two_factor_backup_codes_regenerated', ['user_id' => 2], 2);
     }
 
     #[Test]

@@ -12,9 +12,12 @@
 namespace IanM\TwoFactor\Event;
 
 use Flarum\User\User;
+use Illuminate\Queue\SerializesModels;
 
 class Disabled
 {
+    use SerializesModels;
+
     /**
      * @param User|null $actor Null when 2FA was disabled from the console.
      */
