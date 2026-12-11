@@ -24,6 +24,7 @@ use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
+use OTPHP\TOTP;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -55,11 +56,20 @@ class VerifyTwoFactorController implements RequestHandlerInterface
             throw new ValidationException(['token' => 'Two-factor authentication is already enabled']);
         }
 
+        if (! $twoFactor->is_active && $reVerify) {
+            throw new ValidationException(['token' => 'Two-factor authentication is not enabled']);
+        }
+
         if ($token !== '' && ! $this->throttler->attempt($actor, $request)) {
             throw new FloodingException();
         }
 
-        if ($this->isTokenActive($token, $actor)) {
+        // Re-verifying tests the authenticator app, so a backup code must neither pass nor be used up.
+        $valid = $reVerify
+            ? $token !== '' && TOTP::createFromSecret($twoFactor->secret)->verify($token, null, 10)
+            : $this->isTokenActive($token, $actor);
+
+        if ($valid) {
             $this->throttler->succeeded($actor, $request);
 
             $backupCodes = [];
