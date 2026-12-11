@@ -77,6 +77,16 @@ export default function extendLogInModal() {
       // Not an error to show: ask for the token instead.
       this.twoFactorRequired = true;
       error.alert = null;
+    } else if (detail === 'two_factor_restart') {
+      // The code can't be accepted without a new captcha, which the code step hides.
+      this.twoFactorRequired = false;
+      this.twoFactorToken('');
+      this.loading = false;
+      m.redraw.sync();
+
+      if (error.alert) {
+        error.alert.content = app.translator.trans('ianm-twofactor.forum.log_in.two_factor_restart_message');
+      }
     } else if (detail === 'two_factor_incorrect') {
       this.twoFactorToken('');
 
@@ -94,6 +104,11 @@ export default function extendLogInModal() {
     // Always hand on to the original handler, so core's messages are shown and
     // other extensions' hooks still run (a captcha resets its widget there).
     original(error);
+
+    if (detail === 'two_factor_restart') {
+      // Core selects the field the error points at, which has just been removed.
+      this.$('[name=password]').trigger('select');
+    }
   });
 }
 

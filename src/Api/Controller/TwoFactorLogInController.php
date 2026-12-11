@@ -11,41 +11,27 @@
 
 namespace IanM\TwoFactor\Api\Controller;
 
-use Flarum\Api\Client;
-use Flarum\Extension\ExtensionManager;
+use Carbon\Carbon;
 use Flarum\Forum\Controller\LogInController;
-use Flarum\Forum\LogInValidator;
+use Flarum\Foundation\ValidationException;
 use Flarum\Http\AccessToken;
 use Flarum\Http\RememberAccessToken;
-use Flarum\Http\Rememberer;
 use Flarum\Http\RequestUtil;
-use Flarum\Http\SessionAuthenticator;
-use Flarum\Http\UrlGenerator;
-use Flarum\Locale\TranslatorInterface;
 use Flarum\User\Event\LoggedIn;
-use Flarum\User\UserRepository;
-use Illuminate\Contracts\Events\Dispatcher;
+use Flarum\User\User;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Arr;
 use Illuminate\Support\MessageBag;
+use Illuminate\Validation\ValidationException as InvalidLogIn;
 use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 class TwoFactorLogInController extends LogInController
 {
-    public function __construct(
-        UserRepository $users,
-        Client $apiClient,
-        SessionAuthenticator $authenticator,
-        Dispatcher $events,
-        Rememberer $rememberer,
-        LogInValidator $validator,
-        UrlGenerator $url,
-        TranslatorInterface $translator,
-        protected ExtensionManager $extensions
-    ) {
-        parent::__construct($users, $apiClient, $authenticator, $events, $rememberer, $validator, $url, $translator);
-    }
+    protected const PENDING_KEY = 'ianm_twofactor_pending_login';
+
+    protected const PENDING_MINUTES = 10;
 
     public function handle(Request $request): ResponseInterface
     {
@@ -63,8 +49,18 @@ class TwoFactorLogInController extends LogInController
 
                 return $this->redirectToLogInPage();
             }
-        } elseif (! $this->isTurnstileEnabled() && empty(Arr::get($body, 'twoFactorToken'))) {
-            $this->validator->assertValid($body);
+        } elseif (! $this->passedFirstStep($request, (array) $body)) {
+            try {
+                $this->validator->assertValid($body);
+            } catch (InvalidLogIn $exception) {
+                // The modal hides the captcha while it asks for the code, so it
+                // has to go back to the first step to get a new one.
+                if (! empty(Arr::get($body, 'twoFactorToken'))) {
+                    throw new ValidationException(['twoFactorToken' => 'two_factor_restart']);
+                }
+
+                throw $exception;
+            }
         }
 
         $response = $this->apiClient->withParentRequest($request)
@@ -79,11 +75,14 @@ class TwoFactorLogInController extends LogInController
             $token = AccessToken::findValid($data->token);
 
             $session = $request->getAttribute('session');
+            $session->forget(self::PENDING_KEY);
             $this->authenticator->logIn($session, $token);
 
             $this->events->dispatch(new LoggedIn($this->users->findOrFail($data->userId), $token));
         } elseif ($isHtmlRequest) {
             $request->getAttribute('session')->put('errors', $this->htmlErrorsFor($response));
+        } elseif (empty(Arr::get($body, 'twoFactorToken')) && $this->requiresTwoFactor($response)) {
+            $this->rememberFirstStep($request->getAttribute('session'), $this->findUser((array) $body));
         }
 
         if ($isHtmlRequest) {
@@ -95,6 +94,56 @@ class TwoFactorLogInController extends LogInController
         }
 
         return $response;
+    }
+
+    /**
+     * The 2FA step resends the login without the captcha, whose responses are
+     * single-use, so it may skip the validator only after this session passed
+     * it for the same user.
+     */
+    protected function passedFirstStep(Request $request, array $body): bool
+    {
+        if (empty(Arr::get($body, 'twoFactorToken'))) {
+            return false;
+        }
+
+        $pending = $request->getAttribute('session')->get(self::PENDING_KEY);
+
+        if (! is_array($pending) || Arr::get($pending, 'expiresAt', 0) <= Carbon::now()->getTimestamp()) {
+            return false;
+        }
+
+        return $this->findUser($body)?->id === Arr::get($pending, 'userId');
+    }
+
+    protected function rememberFirstStep(Session $session, ?User $user): void
+    {
+        if ($user) {
+            $session->put(self::PENDING_KEY, [
+                'userId' => $user->id,
+                'expiresAt' => Carbon::now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
+            ]);
+        }
+    }
+
+    protected function requiresTwoFactor(ResponseInterface $response): bool
+    {
+        if ($response->getStatusCode() !== 422) {
+            return false;
+        }
+
+        $errors = Arr::get(json_decode((string) $response->getBody(), true) ?? [], 'errors', []);
+
+        return Arr::get($errors, '0.detail') === 'two_factor_required';
+    }
+
+    protected function findUser(array $body): ?User
+    {
+        $identification = Arr::get($body, 'identification');
+
+        return is_string($identification) && $identification !== ''
+            ? $this->users->findByIdentification($identification)
+            : null;
     }
 
     protected function htmlErrorsFor(ResponseInterface $response): MessageBag
@@ -126,10 +175,5 @@ class TwoFactorLogInController extends LogInController
     protected function redirectToLogInPage(): RedirectResponse
     {
         return new RedirectResponse($this->url->to('forum')->route('maintenance.login'));
-    }
-
-    protected function isTurnstileEnabled(): bool
-    {
-        return $this->extensions->isEnabled('flectar-turnstile');
     }
 }

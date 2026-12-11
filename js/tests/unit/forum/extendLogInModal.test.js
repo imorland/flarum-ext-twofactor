@@ -70,6 +70,24 @@ describe('LogInModal with two-factor authentication', () => {
     expect(otherExtensionOnerror).toHaveBeenCalledTimes(1);
   });
 
+  test('goes back to the login fields when told to restart', () => {
+    const logIn = modal();
+    logIn.twoFactorRequired = true;
+    logIn.twoFactorToken('123456');
+    logIn.loading = true;
+    const error = validationError('two_factor_restart', 'twoFactorToken');
+
+    logIn.onerror(error);
+
+    expect(logIn.twoFactorRequired).toBe(false);
+    expect(logIn.loading).toBe(false);
+    expect(logIn.twoFactorToken()).toEqual('');
+    expect(logIn.identification()).toEqual('uitest');
+    expect(error.alert.content).toEqual(app.translator.trans('ianm-twofactor.forum.log_in.two_factor_restart_message'));
+    expect(logIn.alertAttrs).toBe(error.alert);
+    expect(otherExtensionOnerror).toHaveBeenCalledTimes(1);
+  });
+
   test.each([
     ['asking for the token', 'two_factor_required', false],
     ['the token was incorrect', 'two_factor_incorrect', true],
