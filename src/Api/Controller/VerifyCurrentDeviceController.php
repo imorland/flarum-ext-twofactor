@@ -13,6 +13,7 @@ namespace IanM\TwoFactor\Api\Controller;
 
 use Flarum\Foundation\ValidationException;
 use Flarum\Http\RequestUtil;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
 use IanM\TwoFactor\Contracts\TotpInterface;
 use IanM\TwoFactor\Model\TwoFactor;
@@ -28,7 +29,7 @@ class VerifyCurrentDeviceController implements RequestHandlerInterface
 {
     use TwoFactorAuthenticationTrait;
 
-    public function __construct(protected TotpInterface $totp, protected CodeVerificationThrottler $throttler, protected DeviceChangeGrant $grant)
+    public function __construct(protected TotpInterface $totp, protected CodeVerificationThrottler $throttler, protected DeviceChangeGrant $grant, protected TranslatorInterface $translator)
     {
     }
 
@@ -57,7 +58,7 @@ class VerifyCurrentDeviceController implements RequestHandlerInterface
                 'changeToken' => $this->grant->issue($actor),
             ]);
         } else {
-            throw new ValidationException(['token' => 'The token is invalid.']);
+            throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message')]);
         }
     }
 }

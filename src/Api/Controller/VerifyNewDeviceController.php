@@ -13,6 +13,7 @@ namespace IanM\TwoFactor\Api\Controller;
 
 use Flarum\Foundation\ValidationException;
 use Flarum\Http\RequestUtil;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
 use Flarum\User\Exception\PermissionDeniedException;
 use IanM\TwoFactor\Contracts\TotpInterface;
@@ -38,7 +39,8 @@ class VerifyNewDeviceController implements RequestHandlerInterface
         protected BackupCodeGenerator $backupCodeGenerator,
         protected Dispatcher $events,
         protected CodeVerificationThrottler $throttler,
-        protected DeviceChangeGrant $grant
+        protected DeviceChangeGrant $grant,
+        protected TranslatorInterface $translator
     ) {
     }
 
@@ -83,7 +85,7 @@ class VerifyNewDeviceController implements RequestHandlerInterface
                 'backupCodes' => $backupCodes
             ]);
         } else {
-            throw new ValidationException(['token' => 'The token is invalid.']);
+            throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message')]);
         }
     }
 }

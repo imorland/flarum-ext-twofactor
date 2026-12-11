@@ -13,6 +13,7 @@ namespace IanM\TwoFactor\Api\Controller;
 
 use Flarum\Foundation\ValidationException;
 use Flarum\Http\RequestUtil;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Post\Exception\FloodingException;
 use IanM\TwoFactor\Contracts\TotpInterface;
 use IanM\TwoFactor\Event\Enabled;
@@ -23,6 +24,7 @@ use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
+use OTPHP\TOTP;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -31,7 +33,7 @@ class VerifyTwoFactorController implements RequestHandlerInterface
 {
     use TwoFactorAuthenticationTrait;
 
-    public function __construct(protected TotpInterface $totp, protected BackupCodeGenerator $backupCodeGenerator, protected Dispatcher $events, protected CodeVerificationThrottler $throttler)
+    public function __construct(protected TotpInterface $totp, protected BackupCodeGenerator $backupCodeGenerator, protected Dispatcher $events, protected CodeVerificationThrottler $throttler, protected TranslatorInterface $translator)
     {
     }
 
@@ -54,11 +56,20 @@ class VerifyTwoFactorController implements RequestHandlerInterface
             throw new ValidationException(['token' => 'Two-factor authentication is already enabled']);
         }
 
+        if (! $twoFactor->is_active && $reVerify) {
+            throw new ValidationException(['token' => 'Two-factor authentication is not enabled']);
+        }
+
         if ($token !== '' && ! $this->throttler->attempt($actor, $request)) {
             throw new FloodingException();
         }
 
-        if ($this->isTokenActive($token, $actor)) {
+        // Re-verifying tests the authenticator app, so a backup code must neither pass nor be used up.
+        $valid = $reVerify
+            ? $token !== '' && TOTP::createFromSecret($twoFactor->secret)->verify($token, null, 10)
+            : $this->isTokenActive($token, $actor);
+
+        if ($valid) {
             $this->throttler->succeeded($actor, $request);
 
             $backupCodes = [];
@@ -76,7 +87,7 @@ class VerifyTwoFactorController implements RequestHandlerInterface
                 'backupCodes' => $backupCodes
             ]);
         } else {
-            throw new ValidationException(['token' => 'The token is invalid.']);
+            throw new ValidationException(['token' => $this->translator->trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message')]);
         }
     }
 }

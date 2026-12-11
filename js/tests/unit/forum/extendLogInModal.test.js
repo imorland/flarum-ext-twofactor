@@ -88,6 +88,26 @@ describe('LogInModal with two-factor authentication', () => {
     expect(otherExtensionOnerror).toHaveBeenCalledTimes(1);
   });
 
+  test.each([
+    ['asking for the token', 'two_factor_required', false],
+    ['the token was incorrect', 'two_factor_incorrect', true],
+  ])('enables the 2FA field before core focuses it, when %s', (_, detail, twoFactorRequired) => {
+    const logIn = modal();
+    logIn.twoFactorRequired = twoFactorRequired;
+    logIn.loading = true;
+    const steps = [];
+    const redrawSync = jest.spyOn(m.redraw, 'sync').mockImplementation(() => steps.push(`render, loading=${logIn.loading}`));
+    logIn.$ = () => {
+      steps.push('focus');
+      return { trigger() {} };
+    };
+
+    logIn.onerror(validationError(detail, 'twoFactorToken'));
+    redrawSync.mockRestore();
+
+    expect(steps).toEqual(['render, loading=false', 'focus']);
+  });
+
   test('shows other validation errors, such as a failed captcha, unchanged', () => {
     const logIn = modal();
     const error = validationError("We couldn't verify if you're a robot or not.", 'turnstileToken');
