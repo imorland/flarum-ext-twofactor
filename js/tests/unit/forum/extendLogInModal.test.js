@@ -5,7 +5,7 @@ import { extend } from 'flarum/common/extend';
 import LogInModal from 'flarum/forum/components/LogInModal';
 import RequestError from 'flarum/common/utils/RequestError';
 import Stream from 'flarum/common/utils/Stream';
-import extendLogInModal from '../../../src/forum/extendLogInModal';
+import extendLogInModal, { useSecurityKey } from '../../../src/forum/extendLogInModal';
 
 // Stands in for another extension's onerror hook, registered before this one as
 // flectar/flarum-turnstile is (it resets its widget there).
@@ -37,9 +37,9 @@ function modal() {
   return modal;
 }
 
-function validationError(detail, pointer) {
+function validationError(detail, pointer, meta) {
   const error = new RequestError(422, '', { url: '/login' }, {});
-  error.response = { errors: [{ status: '422', code: 'validation_error', detail, source: { pointer: `/data/attributes/${pointer}` } }] };
+  error.response = { errors: [{ status: '422', code: 'validation_error', detail, source: { pointer: `/data/attributes/${pointer}` }, meta }] };
   error.alert = { type: 'error', content: [detail] };
 
   return error;
@@ -172,5 +172,107 @@ describe('submitting the 2FA token automatically', () => {
     typeToken(logIn, '123456');
 
     expect(logIn.onsubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('using a security key', () => {
+  const challenge = { challenge: 'AQID', rpId: 'localhost', allowCredentials: [{ id: 'BAU', type: 'public-key' }] };
+  const required = () => validationError('two_factor_required', 'twoFactorToken', { securityKey: { publicKey: challenge } });
+  const bytes = (...values) => new Uint8Array(values).buffer;
+  let get;
+
+  beforeEach(() => {
+    get = jest.fn().mockResolvedValue({
+      rawId: bytes(4, 5),
+      response: { clientDataJSON: bytes(1), authenticatorData: bytes(2), signature: bytes(3) },
+    });
+    global.window.PublicKeyCredential = function () {};
+    Object.defineProperty(global.navigator, 'credentials', { value: { get }, configurable: true });
+  });
+
+  afterEach(() => {
+    delete global.window.PublicKeyCredential;
+    delete global.navigator.credentials;
+  });
+
+  function keyModal() {
+    const logIn = modal();
+    logIn.onsubmit = jest.fn();
+    logIn.onerror(required());
+
+    return logIn;
+  }
+
+  test('is offered when the user has keys', () => {
+    const logIn = keyModal();
+
+    expect(logIn.securityKeyOptions).toEqual(challenge);
+    expect(logIn.fields().has('securityKey')).toBe(true);
+  });
+
+  test('is not offered when the user has none', () => {
+    const logIn = modal();
+    logIn.onerror(validationError('two_factor_required', 'twoFactorToken'));
+
+    expect(logIn.fields().has('securityKey')).toBe(false);
+  });
+
+  test('is not offered when the browser has no WebAuthn', () => {
+    const logIn = keyModal();
+    delete global.window.PublicKeyCredential;
+
+    expect(logIn.fields().has('securityKey')).toBe(false);
+  });
+
+  test("sends the key's answer in place of a code", async () => {
+    const logIn = keyModal();
+
+    await useSecurityKey(logIn);
+
+    expect(logIn.onsubmit).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(logIn.loginParams().twoFactorToken)).toEqual({ type: 'webauthn', id: 'BAU', clientDataJSON: 'AQ', authenticatorData: 'Ag', signature: 'Aw' });
+    expect(logIn.twoFactorToken()).toEqual('');
+  });
+
+  test('says so, without submitting, when the key is not used', async () => {
+    const logIn = keyModal();
+    get.mockRejectedValue(new Error('NotAllowedError'));
+
+    await useSecurityKey(logIn);
+
+    expect(logIn.onsubmit).not.toHaveBeenCalled();
+    expect(logIn.alertAttrs.content).toEqual(app.translator.trans('ianm-twofactor.forum.security_keys.cancelled'));
+    expect(logIn.loading).toBe(false);
+  });
+
+  test('leaves the modal free for a captcha that holds the submission', async () => {
+    const logIn = keyModal();
+    logIn.onsubmit = jest.fn(() => expect(logIn.loading).toBe(false));
+
+    await useSecurityKey(logIn);
+
+    expect(logIn.onsubmit).toHaveBeenCalledTimes(1);
+  });
+
+  test('sends a code typed after a key answer that was never sent', async () => {
+    const logIn = keyModal();
+    await useSecurityKey(logIn);
+
+    const field = logIn.fields().get('twoFactor');
+    const input = field.children.find((child) => child && child.attrs && child.attrs.name === 'twoFactorToken');
+    input.attrs.oninput({ currentTarget: { value: '12' }, target: { value: '12' } });
+
+    expect(logIn.loginParams().twoFactorToken).toEqual('12');
+  });
+
+  test('takes the new challenge that comes with a wrong answer', async () => {
+    const logIn = keyModal();
+    await useSecurityKey(logIn);
+
+    const next = { ...challenge, challenge: 'BAUG' };
+    logIn.onerror(validationError('two_factor_incorrect', 'twoFactorToken', { securityKey: { publicKey: next } }));
+
+    expect(logIn.securityKeyOptions).toEqual(next);
+    expect(logIn.loginParams().twoFactorToken).toEqual('');
   });
 });

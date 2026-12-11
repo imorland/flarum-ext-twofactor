@@ -15,6 +15,8 @@ use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
+use IanM\TwoFactor\Event\SecurityKeyAdded;
+use IanM\TwoFactor\Event\SecurityKeyRemoved;
 use IanM\TwoFactor\Job;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\Queue;
@@ -28,10 +30,10 @@ class QueueNotificationJobs
 
     public function subscribe(Dispatcher $events): void
     {
-        $events->listen([Enabled::class, Disabled::class, DeviceChanged::class, BackupCodesRegenerated::class], [$this, 'notify']);
+        $events->listen([Enabled::class, Disabled::class, DeviceChanged::class, BackupCodesRegenerated::class, SecurityKeyAdded::class, SecurityKeyRemoved::class], [$this, 'notify']);
     }
 
-    public function notify(Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event): void
+    public function notify(Enabled|Disabled|DeviceChanged|BackupCodesRegenerated|SecurityKeyAdded|SecurityKeyRemoved $event): void
     {
         $this->queue->push(
             new Job\SendNotifications($event)

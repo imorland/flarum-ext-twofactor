@@ -17,9 +17,11 @@ use Flarum\Http\SessionAccessToken;
 use Flarum\Post\Exception\FloodingException;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Flarum\User\Throttler\LoginThrottler;
+use Flarum\User\User;
 use Flarum\User\UserRepository;
 use IanM\TwoFactor\Contracts\TotpInterface;
 use IanM\TwoFactor\Services\CodeVerificationThrottler;
+use IanM\TwoFactor\Services\SecurityKeys;
 use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
@@ -39,7 +41,8 @@ class CreateTwoFactorTokenController implements RequestHandlerInterface
         protected BusDispatcher $bus,
         protected EventDispatcher $events,
         protected LoginThrottler $throttler,
-        protected CodeVerificationThrottler $codeThrottler
+        protected CodeVerificationThrottler $codeThrottler,
+        protected SecurityKeys $securityKeys
     ) {
     }
 
@@ -62,7 +65,7 @@ class CreateTwoFactorTokenController implements RequestHandlerInterface
             $token = $this->retrieveTwoFactorTokenFrom(Arr::get($body, 'twoFactorToken'));
 
             if (! $token) {
-                throw new ValidationException(['twoFactorToken' => 'two_factor_required']);
+                return $this->twoFactorError($user, 'two_factor_required');
             }
 
             // Core's login throttle has no per-account limit, since anyone can fail a
@@ -78,7 +81,7 @@ class CreateTwoFactorTokenController implements RequestHandlerInterface
                     $this->throttler->recordFailure($request);
                 }
 
-                throw new ValidationException(['twoFactorToken' => 'two_factor_incorrect']);
+                return $this->twoFactorError($user, 'two_factor_incorrect');
             }
 
             $this->codeThrottler->succeeded($user, $request);
@@ -96,5 +99,29 @@ class CreateTwoFactorTokenController implements RequestHandlerInterface
             'token' => $token->token,
             'userId' => $user->id
         ]);
+    }
+
+    /**
+     * The same error as a ValidationException gives, plus a new challenge for the
+     * user's security keys, as each one works once. Only someone holding the
+     * password gets this far.
+     */
+    protected function twoFactorError(User $user, string $detail): ResponseInterface
+    {
+        $options = $this->securityKeys->assertionOptions($user);
+
+        if ($options === null) {
+            throw new ValidationException(['twoFactorToken' => $detail]);
+        }
+
+        return new JsonResponse([
+            'errors' => [[
+                'status' => '422',
+                'code' => 'validation_error',
+                'detail' => $detail,
+                'source' => ['pointer' => '/data/attributes/twoFactorToken'],
+                'meta' => ['securityKey' => $options],
+            ]],
+        ], 422, ['Content-Type' => 'application/vnd.api+json']);
     }
 }

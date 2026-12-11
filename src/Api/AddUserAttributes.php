@@ -14,7 +14,9 @@ namespace IanM\TwoFactor\Api;
 use Flarum\Api\Context;
 use Flarum\Api\Schema;
 use Flarum\User\User;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Services\BackupCodeGenerator;
+use IanM\TwoFactor\Services\SecurityKeys;
 use IanM\TwoFactor\Services\TwoFactorRestrictor;
 use IanM\TwoFactor\Trait\TwoFactorAuthenticationTrait;
 
@@ -24,7 +26,8 @@ class AddUserAttributes
 
     public function __construct(
         protected TwoFactorRestrictor $restrictor,
-        protected BackupCodeGenerator $backupCodeGenerator
+        protected BackupCodeGenerator $backupCodeGenerator,
+        protected SecurityKeys $securityKeys
     ) {
     }
 
@@ -68,6 +71,18 @@ class AddUserAttributes
                     return $this->backupCodeGenerator->getRemainingBackupCodes($user);
                 })
                 ->visible(fn (User $user, Context $context): bool => $this->canSeeStatus($user, $context)),
+
+            Schema\Arr::make('twoFactorSecurityKeys')
+                ->get(function (User $user): array {
+                    return $this->securityKeys->keysFor($user)->map(fn (SecurityKey $key) => [
+                        'id' => $key->id,
+                        'name' => $key->name,
+                        'createdAt' => $key->created_at->toIso8601String(),
+                        'lastUsedAt' => $key->last_used_at?->toIso8601String(),
+                    ])->values()->all();
+                })
+                // Keys only exist while 2FA is on, which saves the query for everyone else.
+                ->visible(fn (User $user, Context $context): bool => $user->id === $context->getActor()->id && $this->twoFactorActive($user)),
         ];
     }
 

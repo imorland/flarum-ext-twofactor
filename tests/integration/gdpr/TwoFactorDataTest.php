@@ -16,7 +16,10 @@ use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Data\TwoFactorData;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
+use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
+use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -24,6 +27,7 @@ class TwoFactorDataTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
     use GeneratesTwoFactorCodes;
+    use UsesSecurityKeys;
 
     protected function setUp(): void
     {
@@ -58,5 +62,29 @@ class TwoFactorDataTest extends TestCase
         $this->assertTrue($export['is_active']);
         $this->assertEmpty(array_intersect(array_keys($export), ['secret', 'backup_codes', 'temp_secret', 'temp_secret_created_at']));
         $this->assertStringNotContainsString('$2y$', json_encode($export));
+    }
+
+    #[Test]
+    public function the_export_lists_security_keys_without_their_credentials()
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1, 'Desk key')]]);
+
+        $data = $this->app()->getContainer()->make(TwoFactorData::class, ['user' => User::find(2), 'erasureRequest' => null]);
+
+        $export = json_decode(array_values($data->export())[0], true);
+
+        $this->assertEquals('Desk key', $export['security_keys'][0]['name']);
+        $this->assertEmpty(array_intersect(array_keys($export['security_keys'][0]), ['credential_id', 'credential_hash', 'public_key', 'sign_count']));
+    }
+
+    #[Test]
+    public function erasing_removes_security_keys()
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1)]]);
+
+        $data = $this->app()->getContainer()->make(TwoFactorData::class, ['user' => User::find(2), 'erasureRequest' => null]);
+        $data->delete();
+
+        $this->assertEquals(0, $this->securityKeyCount(2));
     }
 }

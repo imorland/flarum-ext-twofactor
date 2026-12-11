@@ -28,6 +28,8 @@
             <input type="text" class="form-control" name="twoFactorToken" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="{{ $translator->trans('ianm-twofactor.views.log_in.two_factor_token_placeholder') }}" aria-label="{{ $translator->trans('ianm-twofactor.views.log_in.two_factor_token_placeholder') }}">
         </p>
 
+        @include('ianm-two-factor::partials.security-key', ['securityKeyLogin' => true])
+
         <p class="form-group">
             <label>
                 <input type="checkbox" name="remember" value="1" tabindex="1">

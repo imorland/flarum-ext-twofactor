@@ -15,13 +15,17 @@ use Carbon\Carbon;
 use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\User\User;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
+use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
+use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class DisableTwoFactorCommandTest extends ConsoleTestCase
 {
     use RetrievesAuthorizedUsers;
+    use UsesSecurityKeys;
 
     public function setUp(): void
     {
@@ -61,6 +65,20 @@ class DisableTwoFactorCommandTest extends ConsoleTestCase
 
         $this->assertStringContainsString('Two-factor authentication disabled for normal', $output);
         $this->assertFalse($this->twoFactorActive(2));
+    }
+
+    #[Test]
+    public function it_removes_the_users_security_keys()
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1, 'My key', 1)]]);
+
+        $this->runCommand([
+            'command' => 'twofactor:disable',
+            'user' => 'normal',
+            '--force' => true,
+        ]);
+
+        $this->assertEquals(0, $this->securityKeyCount(2));
     }
 
     #[Test]

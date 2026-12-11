@@ -13,13 +13,19 @@ namespace IanM\TwoFactor\Api\Controller;
 
 use Flarum\Http\Controller\AbstractHtmlController;
 use Flarum\Http\RequestUtil;
+use Flarum\User\User;
+use FoF\OAuth\Controllers\AbstractOAuthController;
+use IanM\TwoFactor\Services\SecurityKeys;
+use Illuminate\Contracts\Cache\Store as CacheStore;
+use Illuminate\Session\Store;
+use Illuminate\Support\Arr;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Contracts\View\Factory;
 use Psr\Http\Message\ServerRequestInterface;
 
 class TwoFactorOAuthController extends AbstractHtmlController
 {
-    public function __construct(protected Factory $view)
+    public function __construct(protected Factory $view, protected SecurityKeys $securityKeys, protected CacheStore $cache)
     {
     }
 
@@ -27,6 +33,19 @@ class TwoFactorOAuthController extends AbstractHtmlController
     {
         return $this->view->make('ianm-two-factor::oauth.verify')
             ->with('csrfToken', $request->getAttribute('session')->token())
-            ->with('actorClass', RequestUtil::getActorHtmlClass($request));
+            ->with('actorClass', RequestUtil::getActorHtmlClass($request))
+            ->with('securityKeyOptions', $this->securityKeyOptions($request->getAttribute('session')));
+    }
+
+    /**
+     * Only offered once fof/oauth has matched this session to a user.
+     */
+    protected function securityKeyOptions(Store $session): ?array
+    {
+        $oauthData = $this->cache->get(AbstractOAuthController::SESSION_OAUTH_DATA.'_'.$session->getId());
+        $userId = is_array($oauthData) ? Arr::get($oauthData, 'userId') : null;
+        $user = $userId ? User::find($userId) : null;
+
+        return $user ? $this->securityKeys->assertionOptions($user) : null;
     }
 }
