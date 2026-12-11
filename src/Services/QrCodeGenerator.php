@@ -33,22 +33,16 @@ class QrCodeGenerator
     }
 
     /**
-     * Generate a QR code SVG from the given text.
-     *
-     * @param string $text
-     * @param bool $asDataUri Whether to return a data URI.
-     * @return string
+     * Generate a PNG QR code, as raw bytes or a data URI.
      */
     public function generate(string $text, bool $asDataUri = false): string
     {
         $builder = $this->buildQrOptions($text);
-        $builder = $this->addLogoToBuilder($builder);
 
         try {
-            $result = $builder->build();
+            $result = $builder->build(...$this->logoOptions());
         } catch (\Exception $e) {
             $this->logger->error('[ianm/twofactor] Could not add logo to QR code: '.$e->getMessage());
-            $builder = $this->buildQrOptions($text);
             $result = $builder->build();
         }
 
@@ -61,29 +55,31 @@ class QrCodeGenerator
 
     protected function buildQrOptions(string $text): BuilderInterface
     {
-        return Builder::create()
-        ->writer(new Writer\PngWriter())
-        ->writerOptions([])
-        ->data($text)
-        ->encoding(new Encoding('UTF-8'))
-        ->errorCorrectionLevel(new ErrorCorrectionLevel\ErrorCorrectionLevelQuartile())
-        ->size(300)
-        ->margin(10)
-        ->roundBlockSizeMode(new RoundBlockSizeMode\RoundBlockSizeModeMargin())
-        ->validateResult(false)
-        ->backgroundColor(new Color(255, 255, 255, 1));
+        return new Builder(
+            writer: new Writer\PngWriter(),
+            data: $text,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::Quartile,
+            size: 300,
+            margin: 10,
+            roundBlockSizeMode: RoundBlockSizeMode::Margin,
+            backgroundColor: new Color(255, 255, 255, 1),
+        );
     }
 
-    protected function addLogoToBuilder(BuilderInterface $builder): BuilderInterface
+    /**
+     * @return array{logoPath?: string, logoResizeToWidth?: int, logoPunchoutBackground?: bool}
+     */
+    protected function logoOptions(): array
     {
         if (! $this->settings->get('ianm-twofactor.admin.settings.forum_logo_qr')) {
-            return $builder;
+            return [];
         }
 
         $logoPath = $this->settings->get('ianm_twofactor_logo_path') ?? $this->settings->get('logo_path');
 
         if (! $logoPath) {
-            return $builder;
+            return [];
         }
 
         try {
@@ -92,33 +88,47 @@ class QrCodeGenerator
 
             // Check if file exists locally
             if (file_exists($localPath)) {
-                $builder
-                    ->logoPath($localPath)
-                    ->logoResizeToWidth($this->settings->get('ianm-twofactor.admin.settings.forum_logo_qr_width') ?? 100)
-                    ->logoPunchoutBackground(true);
+                $source = $localPath;
             } else {
                 // For remote storage (S3, etc.), read the file content
-                $logoContent = $this->assetsFilesystem->get($logoPath);
-                $builder
-                    ->logoPath('data:image/png;base64,'.base64_encode($logoContent))
-                    ->logoResizeToWidth($this->settings->get('ianm-twofactor.admin.settings.forum_logo_qr_width') ?? 100)
-                    ->logoPunchoutBackground(true);
+                $source = $this->logoDataUri($logoPath);
             }
         } catch (\Exception) {
             // If local path doesn't work (remote storage), read file content
             try {
-                $logoContent = $this->assetsFilesystem->get($logoPath);
-                $builder
-                    ->logoPath('data:image/png;base64,'.base64_encode($logoContent))
-                    ->logoResizeToWidth($this->settings->get('ianm-twofactor.admin.settings.forum_logo_qr_width') ?? 100)
-                    ->logoPunchoutBackground(true);
+                $source = $this->logoDataUri($logoPath);
             } catch (\Exception $e) {
                 // Log and continue without logo
                 $this->logger->warning('[ianm/twofactor] Could not load logo for QR code: '.$e->getMessage());
+
+                return [];
             }
         }
 
-        return $builder;
+        if ($source === null) {
+            $this->logger->warning("[ianm/twofactor] Could not load logo for QR code: $logoPath not found");
+
+            return [];
+        }
+
+        // The admin UI's maximum, enforced here too: GD's punchout work grows with the square of the width.
+        $width = (int) ($this->settings->get('ianm-twofactor.admin.settings.forum_logo_qr_width') ?? 100);
+
+        return [
+            'logoPath' => $source,
+            'logoResizeToWidth' => max(1, min($width, 200)),
+            'logoPunchoutBackground' => true,
+        ];
+    }
+
+    /**
+     * Flarum's disks don't throw on a missing file: get() returns null.
+     */
+    protected function logoDataUri(string $logoPath): ?string
+    {
+        $content = $this->assetsFilesystem->get($logoPath);
+
+        return $content === null ? null : 'data:image/png;base64,'.base64_encode($content);
     }
 
     protected function getLogoUrl(): ?string
