@@ -20,8 +20,8 @@ use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Model\TwoFactor;
-use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use IanM\TwoFactor\Services\DeviceChangeGrant;
+use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Test;
 
