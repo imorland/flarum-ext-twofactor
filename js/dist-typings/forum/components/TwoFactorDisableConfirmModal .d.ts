@@ -13,5 +13,5 @@ export default class TwoFactorDisableConfirmModal extends Modal<TwoFactorDisable
     className(): string;
     title(): string | any[];
     content(): JSX.Element;
-    disable(): void;
+    disable(token?: string): void;
 }

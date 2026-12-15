@@ -28,7 +28,7 @@ export default class TwoFactorChangeDeviceModal extends Modal<TwoFactorChangeDev
     renderBackupCodes(): JSX.Element;
     renderFinal(): JSX.Element;
     onVerifyCurrentDeviceSubmit(e: Event): void;
-    verifyCurrentDevice(): void;
+    verifyCurrentDevice(token?: string): void;
     loadQrCode(): void;
     onVerifyNewDeviceSubmit(e: Event): void;
     verifyNewDevice(): void;
