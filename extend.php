@@ -31,6 +31,7 @@ use IanM\TwoFactor\OAuth\TwoFactorOAuthListener;
 return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
+        ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/less/forum.less'),
 
     (new Extend\Frontend('admin'))
@@ -53,6 +54,10 @@ return [
         ->post('/users/{id}/twofactor/change-device/qrcode', 'user.twofactor.change-device.qrcode', Api\Controller\GetChangeDeviceQrCodeController::class)
         ->post('/users/twofactor/change-device/verify', 'user.twofactor.change-device.verify', Api\Controller\VerifyNewDeviceController::class)
         ->post('/users/twofactor/backup-codes', 'user.twofactor.backup-codes.regenerate', Api\Controller\RegenerateBackupCodesController::class)
+        ->post('/users/twofactor/security-keys/options', 'user.twofactor.security-keys.options', Api\Controller\SecurityKeyRegistrationOptionsController::class)
+        ->post('/users/twofactor/security-keys/assertion-options', 'user.twofactor.security-keys.assertion-options', Api\Controller\SecurityKeyAssertionOptionsController::class)
+        ->post('/users/twofactor/security-keys', 'user.twofactor.security-keys.create', Api\Controller\CreateSecurityKeyController::class)
+        ->delete('/users/twofactor/security-keys/{id}', 'user.twofactor.security-keys.delete', Api\Controller\DeleteSecurityKeyController::class)
         ->remove('token')
         ->post('/token', 'token', Api\Controller\CreateTwoFactorTokenController::class)
         ->post('/ianm_twofactor_logo', 'ianm_twofactor.logo', Api\Controller\UploadLogoController::class)
@@ -158,6 +163,14 @@ return [
                 ->listen(Event\BackupCodeUsed::class, 'user.two_factor_backup_code_used', fn (Event\BackupCodeUsed $event) => [
                     'user_id' => $event->user->id,
                     'remaining' => $event->remaining,
+                ])
+                ->listen(Event\SecurityKeyAdded::class, 'user.two_factor_security_key_added', fn (Event\SecurityKeyAdded $event) => [
+                    'user_id' => $event->user->id,
+                    'name' => $event->keyName,
+                ])
+                ->listen(Event\SecurityKeyRemoved::class, 'user.two_factor_security_key_removed', fn (Event\SecurityKeyRemoved $event) => [
+                    'user_id' => $event->user->id,
+                    'name' => $event->keyName,
                 ])
                 ->listen(Event\GroupRequirementChanged::class, 'group.two_factor_required', fn (Event\GroupRequirementChanged $event) => $event->required ? [
                     'group_id' => $event->group->id,

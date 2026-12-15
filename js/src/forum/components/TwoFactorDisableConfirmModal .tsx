@@ -5,6 +5,7 @@ import User from 'flarum/common/models/User';
 import type Mithril from 'mithril';
 import username from 'flarum/common/helpers/username';
 import Stream from 'flarum/common/utils/Stream';
+import SecurityKeyButton from './SecurityKeyButton';
 
 export interface TwoFactorDisableConfirmModalAttrs extends IInternalModalAttrs {
   user: User;
@@ -64,6 +65,11 @@ export default class TwoFactorDisableConfirmModal extends Modal<TwoFactorDisable
               />
             </div>
           )}
+          {isSelf && (
+            <div className="Form-group">
+              <SecurityKeyButton disabled={this.loading} onAssertion={(assertion: string) => this.disable(assertion)} />
+            </div>
+          )}
           <div className="Form-group">
             <Button type="submit" className="Button Button--danger" loading={this.loading} disabled={this.loading}>
               {app.translator.trans('ianm-twofactor.forum.security.disable_2fa_button')}
@@ -77,7 +83,7 @@ export default class TwoFactorDisableConfirmModal extends Modal<TwoFactorDisable
     );
   }
 
-  disable() {
+  disable(token: string = this.token()) {
     if (this.loading) return;
 
     this.loading = true;
@@ -87,7 +93,7 @@ export default class TwoFactorDisableConfirmModal extends Modal<TwoFactorDisable
       .request({
         method: 'DELETE',
         url: app.forum.attribute('apiUrl') + `/users/${userId}/twofactor/disable`,
-        body: this.isSelf() ? { token: this.token() } : undefined,
+        body: this.isSelf() ? { token } : undefined,
       })
       .then(() => {
         this.loading = false;

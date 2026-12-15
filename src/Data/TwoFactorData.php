@@ -12,6 +12,7 @@
 namespace IanM\TwoFactor\Data;
 
 use Flarum\Gdpr\Data\Type;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
 use Illuminate\Support\Arr;
 
@@ -24,7 +25,13 @@ class TwoFactorData extends Type
             ->first();
 
         if ($record) {
-            return ["2fa/{$this->user->id}.json" => $this->encodeForExport($this->sanitize($record))];
+            $keys = SecurityKey::query()
+                ->where('user_id', $this->user->id)
+                ->get()
+                ->map(fn (SecurityKey $key) => Arr::only($key->toArray(), ['name', 'created_at', 'last_used_at']))
+                ->all();
+
+            return ["2fa/{$this->user->id}.json" => $this->encodeForExport($this->sanitize($record) + ['security_keys' => $keys])];
         }
 
         return [];
@@ -49,6 +56,10 @@ class TwoFactorData extends Type
 
     public function delete(): void
     {
+        SecurityKey::query()
+            ->where('user_id', $this->user->id)
+            ->delete();
+
         TwoFactor::query()
             ->where('user_id', $this->user->id)
             ->delete();

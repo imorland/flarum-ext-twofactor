@@ -30,6 +30,10 @@
     <p class="form-group">
         <input type="text" class="form-control" name="twoFactorToken" placeholder="{{ $translator->trans('ianm-twofactor.views.reset_password.two_factor_token_label') }}" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
     </p>
+
+    @if ($securityKeyOptions)
+    @include('ianm-two-factor::partials.security-key', ['securityKeyOptions' => $securityKeyOptions])
+    @endif
     @endif
 
     <p class="form-group">

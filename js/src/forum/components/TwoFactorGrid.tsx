@@ -10,6 +10,7 @@ import TwoFactorDisableConfirmModal from './TwoFactorDisableConfirmModal ';
 import TwoFactorChangeDeviceModal from './TwoFactorChangeDeviceModal';
 import TwoFactorTestModal from './TwoFactorTestModal';
 import TwoFactorRegenerateBackupCodesModal from './TwoFactorRegenerateBackupCodesModal';
+import TwoFactorSecurityKeys from './TwoFactorSecurityKeys';
 import type Mithril from 'mithril';
 import User from 'flarum/common/models/User';
 
@@ -117,6 +118,17 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
       />
     );
 
+    if (app.session.user?.id() === this.user.id()) {
+      items.add(
+        'securityKeys',
+        <TwoFactorGridItem
+          icon="fas fa-fingerprint"
+          title={app.translator.trans('ianm-twofactor.forum.security_keys.heading')}
+          value={<TwoFactorSecurityKeys user={this.user} />}
+        />
+      );
+    }
+
     // Add other items as needed
 
     return items;
@@ -151,6 +163,7 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
 
   onTwoFactorDisabled() {
     this.twoFactorEnabled = false;
+    this.user.pushAttributes({ twoFactorSecurityKeys: [] });
     m.redraw();
   }
 

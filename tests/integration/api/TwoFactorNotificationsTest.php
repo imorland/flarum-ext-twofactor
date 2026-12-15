@@ -15,6 +15,8 @@ use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use IanM\TwoFactor\Event\Disabled;
+use IanM\TwoFactor\Event\SecurityKeyAdded;
+use IanM\TwoFactor\Event\SecurityKeyRemoved;
 use IanM\TwoFactor\Job\SendNotifications;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
@@ -78,6 +80,7 @@ class TwoFactorNotificationsTest extends TestCase
 
         $event = match ($eventClass) {
             Disabled::class => new Disabled($user, $user),
+            SecurityKeyAdded::class, SecurityKeyRemoved::class => new $eventClass($user, 'Desk key'),
             default => new $eventClass($user),
         };
 

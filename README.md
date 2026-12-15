@@ -18,6 +18,7 @@ This extension requires PHP 8.3 or later.
 - 2FA Enabled/Disabled notifications
 - 2FA Status page, with a check that your authentication app's codes are accepted
 - Backup/recovery codes, which users can regenerate from their security page
+- Security keys and passkeys (WebAuthn/FIDO2, including older U2F keys) as an alternative to the app code
 - Option to delete developer access tokens after X days of no usage
 - Applies group 2FA requirements to applications connected through `flarum/oauth-provider`
 - `is:2fa` filter on the admin user list for those who may see 2FA status
@@ -64,6 +65,13 @@ Add `--force` to skip the confirmation prompt. The user is notified, and if one 
 
 Users with the "Manage 2FA for other users" permission can also disable 2FA for another user from that user's security page, including users whose groups require 2FA.
 
+### Security keys
+Once 2FA is on, users can add hardware security keys or passkeys on their security page, next to their authentication app. A key can then be used in place of a code in the log in modal, on the maintenance log in page, for password reset, `fof/oauth` sign-in and turning 2FA off, and to confirm the current device when changing device. Testing the app's codes, setting up the new device and regenerating backup codes still need a code from the app. Adding a key needs a code from the app or a key already added; a backup code isn't accepted. The app and backup codes keep working, as the way back in if a key is lost. Turning 2FA off removes the user's keys.
+
+- Keys need the forum to be served over HTTPS (or from `localhost`), on a domain name: browsers refuse WebAuthn on an IP address.
+- Keys are tied to the host in the forum's `url` in `config.php`. If the forum moves to another domain, keys added before stop working; users can still log in with their app and add them again.
+- API clients that log in through `POST /api/token` without a browser keep using codes. When the account has keys, the `two_factor_required` and `two_factor_incorrect` errors carry a WebAuthn challenge in `meta.securityKey`, and the key's response can be sent as `twoFactorToken`: a JSON string `{"type":"webauthn","id":…,"clientDataJSON":…,"authenticatorData":…,"signature":…}`, with the binary values base64url-encoded.
+
 ### Audit log
 When [`flarum/audit`](https://docs.flarum.org/extensions/audit) is enabled, these actions are recorded:
 
@@ -72,6 +80,7 @@ When [`flarum/audit`](https://docs.flarum.org/extensions/audit) is enabled, thes
 - `user.two_factor_device_changed`: a user moved 2FA to a new device
 - `user.two_factor_backup_codes_regenerated`: a user replaced their backup codes with a new set
 - `user.two_factor_backup_code_used`: a backup code was used (payload includes how many remain)
+- `user.two_factor_security_key_added` / `user.two_factor_security_key_removed`: a user added or removed a security key (payload includes its name)
 - `group.two_factor_required` / `group.two_factor_not_required`: an admin changed whether a group requires 2FA
 
 ## Screenshots

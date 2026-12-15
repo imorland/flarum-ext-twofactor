@@ -3,6 +3,7 @@ import app from 'flarum/forum/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 import Stream from 'flarum/common/utils/Stream';
+import SecurityKeyButton from './SecurityKeyButton';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import User from 'flarum/common/models/User';
 import type Mithril from 'mithril';
@@ -88,6 +89,9 @@ export default class TwoFactorChangeDeviceModal extends Modal<TwoFactorChangeDev
               <Button type="submit" className="Button Button--primary" loading={this.loading}>
                 {app.translator.trans('ianm-twofactor.forum.security.verify_button')}
               </Button>
+            </div>
+            <div className="Form-group">
+              <SecurityKeyButton disabled={this.loading} onAssertion={(assertion: string) => this.verifyCurrentDevice(assertion)} />
             </div>
           </form>
         </Form>
@@ -204,7 +208,7 @@ export default class TwoFactorChangeDeviceModal extends Modal<TwoFactorChangeDev
     this.verifyCurrentDevice();
   }
 
-  verifyCurrentDevice() {
+  verifyCurrentDevice(token: string = this.currentToken()) {
     this.loading = true;
 
     app
@@ -212,7 +216,7 @@ export default class TwoFactorChangeDeviceModal extends Modal<TwoFactorChangeDev
         method: 'POST',
         url: app.forum.attribute('apiUrl') + '/users/twofactor/verify-current',
         body: {
-          token: this.currentToken(),
+          token,
         },
       })
       .then((response: any) => {

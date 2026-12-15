@@ -20,7 +20,7 @@ class OtpWrapper implements TotpInterface
 {
     private TOTP $totp;
 
-    public function __construct(protected SettingsRepositoryInterface $settings, protected BackupCodeGenerator $backupCodes)
+    public function __construct(protected SettingsRepositoryInterface $settings, protected BackupCodeGenerator $backupCodes, protected SecurityKeys $securityKeys)
     {
         $this->totp = TOTP::create();
         $this->totp->setIssuer($this->settings->get('forum_title'));
@@ -57,12 +57,16 @@ class OtpWrapper implements TotpInterface
 
     /**
      * @param non-empty-string $secret
-     * @param non-empty-string $inputCode
+     * @param non-empty-string $inputCode a code, a backup code, or a security key's response
      * @param User $user
      * @return bool
      */
     public function verify(string $secret, string $inputCode, User $user): bool
     {
+        if (SecurityKeys::isAssertion($inputCode)) {
+            return $this->securityKeys->verify($user, $inputCode);
+        }
+
         $this->totp = $this->totp->createFromSecret($secret);
         $valid = $this->totp->verify(otp: $inputCode, leeway: 10);
 

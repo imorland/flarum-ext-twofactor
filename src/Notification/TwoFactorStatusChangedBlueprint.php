@@ -20,10 +20,12 @@ use IanM\TwoFactor\Event\BackupCodesRegenerated;
 use IanM\TwoFactor\Event\DeviceChanged;
 use IanM\TwoFactor\Event\Disabled;
 use IanM\TwoFactor\Event\Enabled;
+use IanM\TwoFactor\Event\SecurityKeyAdded;
+use IanM\TwoFactor\Event\SecurityKeyRemoved;
 
 class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInterface, AlertableInterface
 {
-    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated $event)
+    public function __construct(public Enabled|Disabled|DeviceChanged|BackupCodesRegenerated|SecurityKeyAdded|SecurityKeyRemoved $event)
     {
     }
 
@@ -53,6 +55,8 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
             $this->event instanceof Disabled => 'disabled',
             $this->event instanceof DeviceChanged => 'device_changed',
             $this->event instanceof BackupCodesRegenerated => 'backup_codes_regenerated',
+            $this->event instanceof SecurityKeyAdded => 'security_key_added',
+            $this->event instanceof SecurityKeyRemoved => 'security_key_removed',
         };
     }
 
@@ -63,9 +67,15 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
 
     public function getData(): mixed
     {
-        return [
+        return array_filter([
             'generated' => Carbon::now()->toIso8601String(),
-        ];
+            'keyName' => $this->keyName(),
+        ]);
+    }
+
+    public function keyName(): ?string
+    {
+        return $this->event instanceof SecurityKeyAdded || $this->event instanceof SecurityKeyRemoved ? $this->event->keyName : null;
     }
 
     public function getEmailViews(): array
@@ -77,8 +87,8 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
 
     public function getEmailSubject(\Flarum\Locale\TranslatorInterface $translator): string
     {
-        if ($this->event instanceof BackupCodesRegenerated) {
-            return $translator->trans('ianm-twofactor.email.subject.backup_codes_regenerated');
+        if ($this->hasOwnWording()) {
+            return $translator->trans('ianm-twofactor.email.subject.'.$this->type());
         }
 
         return $translator->trans('ianm-twofactor.email.subject.status_changed', [
@@ -86,13 +96,18 @@ class TwoFactorStatusChangedBlueprint implements BlueprintInterface, MailableInt
         ]);
     }
 
-    /**
-     * New backup codes don't change whether 2FA is on, so they have their own wording.
-     */
     public function emailBodyKey(): string
     {
+        return 'ianm-twofactor.email.body.'.($this->hasOwnWording() ? $this->type() : 'status_changed');
+    }
+
+    /**
+     * New backup codes and key changes don't change whether 2FA is on, so they don't fit "2FA has been {type}".
+     */
+    private function hasOwnWording(): bool
+    {
         return $this->event instanceof BackupCodesRegenerated
-            ? 'ianm-twofactor.email.body.backup_codes_regenerated'
-            : 'ianm-twofactor.email.body.status_changed';
+            || $this->event instanceof SecurityKeyAdded
+            || $this->event instanceof SecurityKeyRemoved;
     }
 }

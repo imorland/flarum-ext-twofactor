@@ -19,9 +19,12 @@ use Flarum\Group\Group;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\Services\DeviceChangeGrant;
 use IanM\TwoFactor\Tests\integration\ReloadsNotifiedUsers;
+use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
+use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use OTPHP\TOTP;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -29,6 +32,7 @@ class AuditTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
     use ReloadsNotifiedUsers;
+    use UsesSecurityKeys;
 
     private const SECRET = 'OIZ2R42HL2ZNUJNJU72P4EK26CQSD5JLEC7AVH7BCBJKRCUBUPLHXQ4TCAYVFZPDAGH3QDPHWABLMT36QAKTIFPNL5NKTR2BGVIY3GY';
     private const NEW_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
@@ -226,6 +230,36 @@ class AuditTest extends TestCase
         );
 
         $this->assertEquals(200, $response->getStatusCode(), (string) $response->getBody());
+    }
+
+    #[Test]
+    public function adding_a_security_key_is_logged()
+    {
+        $options = json_decode((string) $this->send($this->request('POST', '/api/users/twofactor/security-keys/options', [
+            'authenticatedAs' => 2,
+            'json' => ['token' => TOTP::createFromSecret(self::SECRET)->now()],
+        ]))->getBody(), true)['publicKey'];
+
+        $response = $this->send(
+            $this->request('POST', '/api/users/twofactor/security-keys', [
+                'authenticatedAs' => 2,
+                'json' => ['name' => 'Desk key', 'credential' => (new SoftwareAuthenticator())->create($options)],
+            ])
+        );
+
+        $this->assertEquals(201, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertLogExists('user.two_factor_security_key_added', ['user_id' => 2, 'name' => 'Desk key'], 2);
+    }
+
+    #[Test]
+    public function removing_a_security_key_is_logged()
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1, 'Desk key', 1)]]);
+
+        $response = $this->send($this->request('DELETE', '/api/users/twofactor/security-keys/1', ['authenticatedAs' => 2]));
+
+        $this->assertEquals(204, $response->getStatusCode());
+        $this->assertLogExists('user.two_factor_security_key_removed', ['user_id' => 2, 'name' => 'Desk key'], 2);
     }
 
     private function assertLogExists(string $action, array $payload, ?int $actorId): void

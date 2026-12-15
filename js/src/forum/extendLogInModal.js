@@ -2,12 +2,16 @@ import Form from 'flarum/common/components/Form';
 import app from 'flarum/forum/app';
 import { extend, override } from 'flarum/common/extend';
 import Stream from 'flarum/common/utils/Stream';
+import Button from 'flarum/common/components/Button';
+import { getAssertion, isSupported } from '../common/utils/securityKeys';
 
 export default function extendLogInModal() {
   extend('flarum/forum/components/LogInModal', 'oninit', function (vnode) {
     // Initialize the 2FA token stream
     this.twoFactorToken = Stream('');
     this.twoFactorRequired = false;
+    this.securityKeyOptions = null;
+    this.securityKeyAssertion = null;
   });
 
   extend('flarum/forum/components/LogInModal', 'fields', function (items) {
@@ -29,6 +33,7 @@ export default function extendLogInModal() {
             autocomplete="one-time-code"
             oninput={(e) => {
               this.twoFactorToken(e.currentTarget.value);
+              this.securityKeyAssertion = null;
 
               // Submit automatically once a full token is entered, unless a captcha
               // still has to be completed (its token is sent with the login params).
@@ -41,6 +46,18 @@ export default function extendLogInModal() {
         19
       );
 
+      if (this.securityKeyOptions && isSupported()) {
+        items.add(
+          'securityKey',
+          <div className="Form-group TwoFactorSecurityKey">
+            <Button className="Button Button--block" icon="fas fa-key" type="button" loading={this.loading} onclick={() => useSecurityKey(this)}>
+              {app.translator.trans('ianm-twofactor.forum.security_keys.use_key_button')}
+            </Button>
+          </div>,
+          18
+        );
+      }
+
       items.remove('identification');
       items.remove('password');
       items.remove('remember');
@@ -49,7 +66,7 @@ export default function extendLogInModal() {
 
   extend('flarum/forum/components/LogInModal', 'loginParams', function (data) {
     // Add the twoFactorToken to the login params
-    data.twoFactorToken = this.twoFactorToken();
+    data.twoFactorToken = this.securityKeyAssertion || this.twoFactorToken();
 
     return data;
   });
@@ -71,7 +88,15 @@ export default function extendLogInModal() {
   });
 
   override('flarum/forum/components/LogInModal', 'onerror', function (original, error) {
-    const detail = error.status === 422 ? error.response?.errors?.[0]?.detail : null;
+    const first = error.status === 422 ? error.response?.errors?.[0] : null;
+    const detail = first?.detail;
+
+    this.securityKeyAssertion = null;
+
+    // Each challenge works once, so a wrong answer comes with the next one.
+    if (detail === 'two_factor_required' || detail === 'two_factor_incorrect') {
+      this.securityKeyOptions = first.meta?.securityKey?.publicKey || null;
+    }
 
     if (detail === 'two_factor_required') {
       // Not an error to show: ask for the token instead.
@@ -110,6 +135,26 @@ export default function extendLogInModal() {
       this.$('[name=password]').trigger('select');
     }
   });
+}
+
+export async function useSecurityKey(modal) {
+  modal.loading = true;
+  modal.alertAttrs = null;
+  m.redraw();
+
+  try {
+    modal.securityKeyAssertion = await getAssertion(modal.securityKeyOptions);
+  } catch (e) {
+    modal.loading = false;
+    modal.alertAttrs = { type: 'error', content: app.translator.trans('ianm-twofactor.forum.security_keys.cancelled') };
+    m.redraw();
+
+    return;
+  }
+
+  // A captcha may hold the submission without ever releasing a modal left loading.
+  modal.loading = false;
+  modal.onsubmit(new Event('submit'));
 }
 
 /**

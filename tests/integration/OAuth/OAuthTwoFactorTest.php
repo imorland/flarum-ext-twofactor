@@ -79,12 +79,15 @@ use Flarum\User\LoginProvider;
 use Flarum\User\User;
 use FoF\OAuth\Controllers\AbstractOAuthController;
 use FoF\OAuth\Events\OAuthLoginSuccessful;
+use IanM\TwoFactor\Model\SecurityKey;
 use IanM\TwoFactor\Model\TwoFactor;
 use IanM\TwoFactor\OAuth\TwoFactorOAuthCheck;
 use IanM\TwoFactor\OAuth\TwoFactorOAuthListener;
 use IanM\TwoFactor\Tests\integration\GeneratesTwoFactorCodes;
 use IanM\TwoFactor\Tests\Integration\OAuth\Stubs\FakeAccessToken;
 use IanM\TwoFactor\Tests\Integration\OAuth\Stubs\FakeResourceOwner;
+use IanM\TwoFactor\Tests\integration\SoftwareAuthenticator;
+use IanM\TwoFactor\Tests\integration\UsesSecurityKeys;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Store as CacheStore;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -98,6 +101,7 @@ class OAuthTwoFactorTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
     use GeneratesTwoFactorCodes;
+    use UsesSecurityKeys;
 
     protected function setUp(): void
     {
@@ -342,6 +346,46 @@ class OAuthTwoFactorTest extends TestCase
         }
 
         $response = $this->sendOAuthCode($getResponse, $this->correctCode());
+
+        $this->assertEquals(302, $response->getStatusCode());
+        $this->assertStringContainsString('/auth/github', $response->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function verify_page_offers_the_users_security_keys(): void
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1, 'My key', 1)]]);
+
+        [$getResponse] = $this->startOAuthVerification();
+
+        $page = (string) $this->send($this->request('GET', '/twofactor/oauth/verify', ['cookiesFrom' => $getResponse]))->getBody();
+
+        $this->assertMatchesRegularExpression('/data-security-key-options="[^"]+"/', $page);
+    }
+
+    #[Test]
+    public function verify_page_offers_no_keys_before_the_oauth_login(): void
+    {
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow(new SoftwareAuthenticator(), 2, 1, 'My key', 1)]]);
+
+        $page = (string) $this->send($this->request('GET', '/twofactor/oauth/verify'))->getBody();
+
+        $this->assertStringNotContainsString('TwoFactor-securityKey', $page);
+    }
+
+    #[Test]
+    public function verify_controller_accepts_a_security_key(): void
+    {
+        $key = new SoftwareAuthenticator();
+        $this->prepareDatabase([SecurityKey::class => [$this->securityKeyRow($key, 2, 1, 'My key', 1)]]);
+
+        [$getResponse] = $this->startOAuthVerification();
+
+        $page = (string) $this->send($this->request('GET', '/twofactor/oauth/verify', ['cookiesFrom' => $getResponse]))->getBody();
+        preg_match('/data-security-key-options="([^"]*)"/', $page, $matches);
+        $options = json_decode(html_entity_decode($matches[1], ENT_QUOTES), true)['publicKey'];
+
+        $response = $this->sendOAuthCode($getResponse, $key->get($options));
 
         $this->assertEquals(302, $response->getStatusCode());
         $this->assertStringContainsString('/auth/github', $response->getHeaderLine('Location'));
