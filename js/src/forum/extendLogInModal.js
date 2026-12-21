@@ -106,8 +106,6 @@ export default function extendLogInModal() {
       // The code can't be accepted without a new captcha, which the code step hides.
       this.twoFactorRequired = false;
       this.twoFactorToken('');
-      this.loading = false;
-      m.redraw.sync();
 
       if (error.alert) {
         error.alert.content = app.translator.trans('ianm-twofactor.forum.log_in.two_factor_restart_message');
@@ -118,12 +116,6 @@ export default function extendLogInModal() {
       if (error.alert) {
         error.alert.content = app.translator.trans('ianm-twofactor.forum.log_in.two_factor_incorrect_message');
       }
-    }
-
-    if (detail === 'two_factor_required' || detail === 'two_factor_incorrect') {
-      // Core focuses the field while the modal is still loading, when it's disabled.
-      this.loading = false;
-      m.redraw.sync();
     }
 
     // Always hand on to the original handler, so core's messages are shown and

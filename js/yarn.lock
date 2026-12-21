@@ -1139,10 +1139,10 @@
   resolved "https://registry.yarnpkg.com/@discoveryjs/json-ext/-/json-ext-0.5.7.tgz#1d572bfbbe14b7704e0ba0f39b74815b84870d70"
   integrity sha512-dBVuXR082gk3jsFp7Rd/JI4kytwGHecnCoTtXFb7DB6CNHp4rg5k1bhg0nWdLGLnOV71lmDzGQaLMy8iPLY0pw==
 
-"@flarum/jest-config@^2.0.2":
-  version "2.0.2"
-  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.0.2.tgz#d9baa94796a0facbe5a9eccaf324e77707c85508"
-  integrity sha512-V+FvD568F4Iyp80lZQo5YCXBuaodyD40243KyA35jZ8JnZgC9rurEMmJI18Xjsu7xhMiIdwbZkGJfrq1bjMFJA==
+"@flarum/jest-config@^2.1.3":
+  version "2.1.3"
+  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.1.3.tgz#08c00705eaf06fbab55be2f68df27c00b5a90a7a"
+  integrity sha512-XeKjA1wAJXyKFJnpB6qkApmxalXNm3uZkp3gTblWEZH0TbNwdCn2e0yjQW2tV1WIk6wF4/0GsS3z/FWa2BHIug==
   dependencies:
     "@types/jest" "^29.2.2"
     babel-jest "^29.3.1"
@@ -1151,7 +1151,7 @@
     clsx "^1.1.1"
     color-thief-browser "^2.0.2"
     dayjs "^1.10.7"
-    flarum-webpack-config "^3.0.0"
+    flarum-webpack-config "^3.1.0"
     flat "^5.0.2"
     focus-trap "^6.7.1"
     format-message "^6.2.4"
@@ -1159,9 +1159,9 @@
     jest-environment-jsdom "^29.3.1"
     jquery "^3.6.0"
     jquery.hotkeys "^0.1.0"
-    js-yaml "^4.3.1"
+    js-yaml "^4.3.2"
     jsdom "^24.0.0"
-    mithril "^2.2"
+    mithril "2.2.8"
     mithril-query "^4.0.1"
     nanoid "^3.3.18"
     punycode "^2.1.1"
@@ -1170,7 +1170,7 @@
     throttle-debounce "^3.0.1"
     ts-jest "^29.0.3"
     web-haptics "^0.0.6"
-    xslt-polyfill "^1.0.21"
+    xslt-polyfill "^1.0.38"
 
 "@flarum/prettier-config@^1.0.0":
   version "1.0.0"
@@ -2853,27 +2853,7 @@ flarum-tsconfig@^2.0.0:
     "@types/throttle-debounce" "^2.1.0"
     dayjs "^1.10.4"
 
-flarum-webpack-config@^3.0.0:
-  version "3.0.7"
-  resolved "https://registry.yarnpkg.com/flarum-webpack-config/-/flarum-webpack-config-3.0.7.tgz#bb48e0c9baf7cb7e146e5e6cd95b10f2629d59c5"
-  integrity sha512-MfDVCMZGl1BPOm8lwpf07FVgVA+/bO0mMdB2PJNIUowWg1h16UUaJbq354XOB3m8CQGOyG8NTHJyy9l2SfAXYw==
-  dependencies:
-    "@babel/core" "^7.29.6"
-    "@babel/plugin-transform-object-assign" "^7.27.1"
-    "@babel/plugin-transform-react-jsx" "^7.28.6"
-    "@babel/plugin-transform-runtime" "^7.29.0"
-    "@babel/preset-env" "^7.29.2"
-    "@babel/preset-react" "^7.28.5"
-    "@babel/preset-typescript" "^7.28.5"
-    "@babel/runtime" "^7.29.2"
-    babel-loader "^9.1.0"
-    loader-utils "^1.4.0"
-    schema-utils "^3.0.0"
-    typescript "^4.9.3"
-    webpack "^5.104.1"
-    webpack-bundle-analyzer "^4.7.0"
-
-flarum-webpack-config@^3.1.2:
+flarum-webpack-config@^3.1.0, flarum-webpack-config@^3.1.2:
   version "3.1.2"
   resolved "https://registry.yarnpkg.com/flarum-webpack-config/-/flarum-webpack-config-3.1.2.tgz#e2d14884ea264728878b643830a8010308c0db72"
   integrity sha512-KRtIidLpXJXTeDn+01DyVqabiGXSS0k2o9hGQW0qglNuNIyuTHG3Hr9Xw0Mi0sDrCz5t/X0GRsFPzCE1P7fflA==
@@ -3793,10 +3773,10 @@ js-yaml@^3.13.1:
     argparse "^1.0.7"
     esprima "^4.0.0"
 
-js-yaml@^4.3.1:
-  version "4.3.2"
-  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-4.3.2.tgz#8e44fb14a2643c59726bb15787b5f1512cb3d3fb"
-  integrity sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==
+js-yaml@^4.3.2:
+  version "4.3.3"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-4.3.3.tgz#05026444ba28c5fcb391f1cc6a318784b9f26687"
+  integrity sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==
   dependencies:
     argparse "^2.0.1"
 
@@ -4092,10 +4072,10 @@ mithril-query@^4.0.1:
     pretty-html-log "1.1.1"
     yields-keycode "1.1.0"
 
-mithril@^2.2:
-  version "2.3.8"
-  resolved "https://registry.yarnpkg.com/mithril/-/mithril-2.3.8.tgz#e6c74f0ffe909adc5682a05a220f6f80ceb88ff0"
-  integrity sha512-za/Yo7qXEckjm5syrSfaaI9Utf4tCUT3T1IOIYqH6Lrj7G0OZuYYLAY9SV4ygoaAf0+CNqU92MBt+7pmo53JVQ==
+mithril@2.2.8:
+  version "2.2.8"
+  resolved "https://registry.yarnpkg.com/mithril/-/mithril-2.2.8.tgz#076410f6e5c1c36d039ee668690a9c6332f11a33"
+  integrity sha512-P9SP7y22qNdsKKGofrPMvQzTQvUjEH03eENeR5KXTj+rGFyvs+DqZyx3HS5c7K7EMOo0OYmcZnLEY/sc2ybLdQ==
 
 mrmime@^2.0.0:
   version "2.0.0"
@@ -5035,11 +5015,6 @@ typescript-coverage-report@^0.6.4:
     semantic-ui-react "^0.88.2"
     type-coverage-core "^2.17.2"
 
-typescript@^4.9.3:
-  version "4.9.5"
-  resolved "https://registry.yarnpkg.com/typescript/-/typescript-4.9.5.tgz#095979f9bcc0d09da324d58d03ce8f8374cbe65a"
-  integrity sha512-1FXk9E2Hm+QzZQ7z+McJiHL4NW1F2EzMu9Nq9i3zAaGqibafqYwCVU6WyWAuyQRRzOlxou8xZSyXLEN8oKj24g==
-
 typescript@^5.9.3:
   version "5.9.3"
   resolved "https://registry.yarnpkg.com/typescript/-/typescript-5.9.3.tgz#5b4f59e15310ab17a216f5d6cf53ee476ede670f"
@@ -5351,10 +5326,10 @@ xmlchars@^2.2.0:
   resolved "https://registry.yarnpkg.com/xmlchars/-/xmlchars-2.2.0.tgz#060fe1bcb7f9c76fe2a17db86a9bc3ab894210cb"
   integrity sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==
 
-xslt-polyfill@^1.0.21:
-  version "1.0.31"
-  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.31.tgz#24bf859ddb0b60a8348844ee4c616a0c7cc78763"
-  integrity sha512-ojWdHilMmtl3oXqsmsy5AQcRORBpHAyf2ACt7uO0u4lzw5iMkVtI2golreHi5DDCTiBgxLTXODOUjUOy+OGiSg==
+xslt-polyfill@^1.0.38:
+  version "1.0.41"
+  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.41.tgz#47f5857fcf9eb90204d0eacd83fa1ff48618b323"
+  integrity sha512-ItgLuob0v5OWcp7he9QAkx/S4SsG+aQn995iDlUWn0axB+777yG3MCmqryZHdlS0AjSYJ7zZjkxh8sNoVK5bOQ==
 
 y18n@^5.0.5:
   version "5.0.8"
