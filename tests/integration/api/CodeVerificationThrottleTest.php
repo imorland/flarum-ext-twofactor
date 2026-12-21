@@ -219,7 +219,7 @@ class CodeVerificationThrottleTest extends TestCase
         $response = $this->send($this->request('GET', '/reset/resettoken'));
 
         $this->assertEquals(200, $response->getStatusCode());
-        $this->assertStringContainsString('<html class="guest-user"', (string) $response->getBody());
+        $this->assertMatchesRegularExpression('/<html\b[^>]*\bclass="guest-user"/', (string) $response->getBody());
     }
 
     #[Test]

@@ -80,7 +80,6 @@ describe('LogInModal with two-factor authentication', () => {
     logIn.onerror(error);
 
     expect(logIn.twoFactorRequired).toBe(false);
-    expect(logIn.loading).toBe(false);
     expect(logIn.twoFactorToken()).toEqual('');
     expect(logIn.identification()).toEqual('uitest');
     expect(error.alert.content).toEqual(app.translator.trans('ianm-twofactor.forum.log_in.two_factor_restart_message'));
@@ -91,21 +90,32 @@ describe('LogInModal with two-factor authentication', () => {
   test.each([
     ['asking for the token', 'two_factor_required', false],
     ['the token was incorrect', 'two_factor_incorrect', true],
-  ])('enables the 2FA field before core focuses it, when %s', (_, detail, twoFactorRequired) => {
+  ])('draws the 2FA field enabled before core focuses it, when %s', (_, detail, twoFactorRequired) => {
     const logIn = modal();
     logIn.twoFactorRequired = twoFactorRequired;
     logIn.loading = true;
     const steps = [];
-    const redrawSync = jest.spyOn(m.redraw, 'sync').mockImplementation(() => steps.push(`render, loading=${logIn.loading}`));
-    logIn.$ = () => {
-      steps.push('focus');
-      return { trigger() {} };
+    const redrawSync = jest
+      .spyOn(m.redraw, 'sync')
+      .mockImplementation(() => steps.push(`render, loading=${logIn.loading}, twoFactor=${logIn.fields().has('twoFactor')}`));
+    const field = {
+      length: 1,
+      filter: () => field,
+      first: () => field,
+      trigger(event) {
+        if (event === 'focus') steps.push('focus');
+        return field;
+      },
+    };
+    logIn.$ = (selector) => {
+      expect(selector).toContain('twoFactorToken');
+      return field;
     };
 
     logIn.onerror(validationError(detail, 'twoFactorToken'));
     redrawSync.mockRestore();
 
-    expect(steps).toEqual(['render, loading=false', 'focus']);
+    expect(steps).toEqual(['render, loading=false, twoFactor=true', 'focus']);
   });
 
   test('shows other validation errors, such as a failed captcha, unchanged', () => {

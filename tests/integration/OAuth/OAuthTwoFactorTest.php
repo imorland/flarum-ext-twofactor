@@ -313,7 +313,7 @@ class OAuthTwoFactorTest extends TestCase
     {
         $response = $this->send($this->request('GET', '/twofactor/oauth/verify'));
 
-        $this->assertStringContainsString('<html class="guest-user"', (string) $response->getBody());
+        $this->assertMatchesRegularExpression('/<html\b[^>]*\bclass="guest-user"/', (string) $response->getBody());
     }
 
     #[Test]
