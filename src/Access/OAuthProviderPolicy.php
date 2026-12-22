@@ -16,8 +16,8 @@ use Flarum\User\User;
 use IanM\TwoFactor\Services\TwoFactorRestrictor;
 
 /**
- * A group's 2FA requirement is otherwise enforced only by the forum's UI, which
- * applications connected through flarum/oauth-provider never show.
+ * The forum's UI makes members of a group that requires 2FA set it up, but
+ * applications connected through flarum/oauth-provider never show that.
  */
 class OAuthProviderPolicy extends AbstractPolicy
 {

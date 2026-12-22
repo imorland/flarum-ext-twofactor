@@ -14,7 +14,7 @@ This extension requires PHP 8.3 or later.
 - Configure which additional user groups should also be enforced
 - Supports all common authentication apps
 - Protects `login`, `forgot password` endpoints
-- Integrates with `fof/oauth` to protect OAuth logins to protected accounts
+- Integrates with `fof/oauth` to protect OAuth logins to protected accounts, including [sign-ins from native apps](#native-app-sign-in)
 - 2FA Enabled/Disabled notifications
 - 2FA Status page, with a check that your authentication app's codes are accepted
 - Backup/recovery codes, which users can regenerate from their security page
@@ -72,6 +72,20 @@ Once 2FA is on, users can add hardware security keys or passkeys on their securi
 - Keys are tied to the host in the forum's `url` in `config.php`. If the forum moves to another domain, keys added before stop working; users can still log in with their app and add them again.
 - API clients that log in through `POST /api/token` without a browser keep using codes. When the account has keys, the `two_factor_required` and `two_factor_incorrect` errors carry a WebAuthn challenge in `meta.securityKey`, and the key's response can be sent as `twoFactorToken`: a JSON string `{"type":"webauthn","id":…,"clientDataJSON":…,"authenticatorData":…,"signature":…}`, with the binary values base64url-encoded.
 
+### Native app sign-in
+[`fof/oauth`](https://github.com/FriendsOfFlarum/oauth#native-app-sign-in) (2.1.3 or later) lets a forum's own mobile or desktop app sign members in through `POST /api/fof/oauth/<provider>/token`. When the account has 2FA, the app also sends a code from the authentication app, or a backup code, as `twoFactorToken`. The app has to handle these errors:
+
+| `error` | Status | Meaning |
+|---|---|---|
+| `two_factor_required` | 400 | The account has 2FA. Ask for a code, and send the same request again with it as `twoFactorToken`. |
+| `two_factor_incorrect` | 400 | The code is wrong. Ask again. |
+| `too_many_attempts` | 429 | Too many wrong codes, here or on the website. The app may have to wait up to 10 minutes. |
+| `two_factor_setup_required` | 403 | One of the member's groups requires 2FA, and they haven't set it up. They have to do that on the forum first. |
+
+Security keys can't be used there. Their owners always have an authentication app too.
+
+The group requirement is checked at sign-in. Members already signed in to the app when a group starts requiring 2FA, or when they join one that does, stay signed in.
+
 ### Audit log
 When [`flarum/audit`](https://docs.flarum.org/extensions/audit) is enabled, these actions are recorded:
 
@@ -127,7 +141,7 @@ The provider name must match the string identifier used when registering the pro
     ]),
 ```
 
-> **Note:** This only bypasses the OAuth 2FA interception. Users who log in directly (username + password) are unaffected and will still be required to complete 2FA if it is enabled on their account.
+> **Note:** This only bypasses the OAuth 2FA interception, in the browser and in native apps. Members whose group requires 2FA still have to set it up. Users who log in directly (username + password) are unaffected and will still be required to complete 2FA if it is enabled on their account.
 
 ## Links
 
