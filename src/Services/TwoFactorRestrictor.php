@@ -33,9 +33,9 @@ class TwoFactorRestrictor
     /**
      * Determines if the actor can disable 2FA for the given user.
      *
-     * A group's 2FA requirement only restricts users disabling their own 2FA.
-     * Anyone allowed to manage 2FA for others may disable it for any user, so
-     * that a locked-out account can be recovered.
+     * A group's 2FA requirement only restricts users disabling their own, so
+     * that a locked-out account can be recovered. As with credentials in core,
+     * only an admin may do so for an admin.
      */
     public function canDisable2FAFor(User $actor, User $user): bool
     {
@@ -43,7 +43,7 @@ class TwoFactorRestrictor
             return $this->canDisable2FA($user);
         }
 
-        return $actor->can('ianm-twofactor.manageOthers');
+        return $actor->can('ianm-twofactor.manageOthers') && ($actor->isAdmin() || ! $user->isAdmin());
     }
 
     /**

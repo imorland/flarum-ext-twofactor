@@ -20,15 +20,11 @@ export interface TwoFactorGridAttrs extends ComponentAttrs {
 
 export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
   user!: User;
-  twoFactorEnabled!: boolean;
-  canDisableTwoFactor!: boolean;
 
   oninit(vnode: Mithril.Vnode<ComponentAttrs, this>) {
     super.oninit(vnode);
 
     this.user = this.attrs.user;
-    this.twoFactorEnabled = this.user.twoFactorEnabled();
-    this.canDisableTwoFactor = this.user.canDisable2FA();
   }
 
   view() {
@@ -41,9 +37,11 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
 
   twoFactorItems() {
     const items = new ItemList();
+    const isSelf = app.session.user?.id() === this.user.id();
 
-    const disableAction = this.getDisableAction();
-    const enableAction = (
+    const disableAction = (isSelf || this.user.canDisable2FA()) && this.getDisableAction();
+    // The secret is only ever shown to the account's owner.
+    const enableAction = isSelf && (
       <Button className="Button Button--primary" onclick={this.enableTwoFactor.bind(this)}>
         {app.translator.trans('ianm-twofactor.forum.security.enable_2fa_button')}
       </Button>
@@ -55,20 +53,20 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
         icon="fas fa-shield-alt"
         title={app.translator.trans('ianm-twofactor.forum.security.two_factor_title')}
         value={
-          this.twoFactorEnabled
+          this.user.twoFactorEnabled()
             ? app.translator.trans('ianm-twofactor.forum.security.two_factor_enabled')
             : app.translator.trans('ianm-twofactor.forum.security.two_factor_disabled')
         }
-        action={this.twoFactorEnabled ? disableAction : enableAction}
-        helpText={!this.canDisableTwoFactor && app.translator.trans('ianm-twofactor.forum.security.cannot_disable')}
+        action={this.user.twoFactorEnabled() ? disableAction : enableAction}
+        helpText={isSelf && !this.user.canDisable2FA() && app.translator.trans('ianm-twofactor.forum.security.cannot_disable')}
       />
     );
 
     // Only continue to add other items if Two Factor Authentication is enabled
-    if (!this.twoFactorEnabled) return items;
+    if (!this.user.twoFactorEnabled()) return items;
 
-    // The check runs against the signed-in user's own authenticator.
-    if (this.user === app.session.user) {
+    // Both check a code from the signed-in user's own authenticator.
+    if (isSelf) {
       items.add(
         'testCode',
         <TwoFactorGridItem
@@ -82,43 +80,45 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
           }
         />
       );
+
+      items.add(
+        'changeDevice',
+        <TwoFactorGridItem
+          icon="fas fa-mobile-alt"
+          title={app.translator.trans('ianm-twofactor.forum.security.change_device_title')}
+          value={app.translator.trans('ianm-twofactor.forum.security.change_device_description')}
+          action={
+            <Button className="Button" onclick={this.changeDevice.bind(this)}>
+              {app.translator.trans('ianm-twofactor.forum.security.change_device_button')}
+            </Button>
+          }
+        />
+      );
     }
 
-    // Add change device option
-    items.add(
-      'changeDevice',
-      <TwoFactorGridItem
-        icon="fas fa-mobile-alt"
-        title={app.translator.trans('ianm-twofactor.forum.security.change_device_title')}
-        value={app.translator.trans('ianm-twofactor.forum.security.change_device_description')}
-        action={
-          <Button className="Button" onclick={this.changeDevice.bind(this)}>
-            {app.translator.trans('ianm-twofactor.forum.security.change_device_button')}
-          </Button>
-        }
-      />
-    );
+    const backupCodesRemaining = this.user.backupCodesRemaining();
 
-    const backupCodesRemaining = this.user.backupCodesRemaining() || 0;
+    // Absent when the viewer may only manage 2FA for others.
+    if (backupCodesRemaining !== undefined) {
+      items.add(
+        'backupCodes',
+        <TwoFactorGridItem
+          icon="fas fa-key"
+          title={app.translator.trans('ianm-twofactor.forum.security.backup_codes_remaining')}
+          value={backupCodesRemaining}
+          action={
+            // The endpoint only ever acts on the signed-in user, not the one this page shows.
+            isSelf && (
+              <Button className={backupCodesRemaining <= 2 ? 'Button Button--primary' : 'Button'} onclick={this.regenerateBackupCodes.bind(this)}>
+                {app.translator.trans('ianm-twofactor.forum.security.regenerate_backup_codes_button')}
+              </Button>
+            )
+          }
+        />
+      );
+    }
 
-    items.add(
-      'backupCodes',
-      <TwoFactorGridItem
-        icon="fas fa-key"
-        title={app.translator.trans('ianm-twofactor.forum.security.backup_codes_remaining')}
-        value={backupCodesRemaining}
-        action={
-          // The endpoint only ever acts on the signed-in user, not the one this page shows.
-          app.session.user?.id() === this.user.id() && (
-            <Button className={backupCodesRemaining <= 2 ? 'Button Button--primary' : 'Button'} onclick={this.regenerateBackupCodes.bind(this)}>
-              {app.translator.trans('ianm-twofactor.forum.security.regenerate_backup_codes_button')}
-            </Button>
-          )
-        }
-      />
-    );
-
-    if (app.session.user?.id() === this.user.id()) {
+    if (isSelf) {
       items.add(
         'securityKeys',
         <TwoFactorGridItem
@@ -136,12 +136,12 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
 
   getDisableAction() {
     const disableButton = (
-      <Button className="Button Button--danger" onclick={this.disableTwoFactor.bind(this)} disabled={!this.canDisableTwoFactor}>
+      <Button className="Button Button--danger" onclick={this.disableTwoFactor.bind(this)} disabled={!this.user.canDisable2FA()}>
         {app.translator.trans('ianm-twofactor.forum.security.disable_2fa_button')}
       </Button>
     );
 
-    return !this.canDisableTwoFactor ? (
+    return !this.user.canDisable2FA() ? (
       <Tooltip text={app.translator.trans('ianm-twofactor.forum.security.cannot_disable_tooltip')}>{disableButton}</Tooltip>
     ) : (
       disableButton
@@ -153,7 +153,6 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
   }
 
   onTwoFactorEnabled() {
-    this.twoFactorEnabled = true;
     m.redraw();
   }
 
@@ -162,8 +161,7 @@ export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
   }
 
   onTwoFactorDisabled() {
-    this.twoFactorEnabled = false;
-    this.user.pushAttributes({ twoFactorSecurityKeys: [] });
+    this.user.pushAttributes({ twoFactorEnabled: false, twoFactorSecurityKeys: [] });
     m.redraw();
   }
 

@@ -41,14 +41,14 @@ class AddUserAttributes
                 // The status attributes below read the relation, so it is loaded in full.
                 ->withoutRelatedScope()
                 ->get(function (User $user, Context $context) {
-                    return $this->canSeeStatus($user, $context) || $context->getActor()->can('ianm-twofactor.manageOthers') ? $user->twoFactor : null;
+                    return $this->canSeeWhetherEnabled($user, $context) ? $user->twoFactor : null;
                 }),
 
             Schema\Boolean::make('twoFactorEnabled')
                 ->get(function (User $user): bool {
                     return $this->twoFactorActive($user);
                 })
-                ->visible(fn (User $user, Context $context): bool => $this->canSeeStatus($user, $context)),
+                ->visible(fn (User $user, Context $context): bool => $this->canSeeWhetherEnabled($user, $context)),
 
             // Whether the actor can disable this user's 2FA. A group's 2FA requirement only stops users disabling their own.
             Schema\Boolean::make('canDisable2FA')
@@ -56,7 +56,9 @@ class AddUserAttributes
                     return $this->restrictor->canDisable2FAFor($context->getActor(), $user);
                 })
                 ->visible(function (User $user, Context $context): bool {
-                    return $user->id === $context->getActor()->id || $context->getActor()->can('ianm-twofactor.manageOthers');
+                    // It reads the user's groups, which other endpoints don't load for every user they include.
+                    return $user->id === $context->getActor()->id
+                        || ($context->collection instanceof UserResource && $context->getActor()->can('ianm-twofactor.manageOthers'));
                 }),
 
             Schema\Boolean::make('mustEnable2FA')
@@ -87,6 +89,11 @@ class AddUserAttributes
                     && $user->id === $context->getActor()->id
                     && $this->twoFactorActive($user)),
         ];
+    }
+
+    protected function canSeeWhetherEnabled(User $user, Context $context): bool
+    {
+        return $this->canSeeStatus($user, $context) || $context->getActor()->can('ianm-twofactor.manageOthers');
     }
 
     protected function canSeeStatus(User $user, Context $context): bool
