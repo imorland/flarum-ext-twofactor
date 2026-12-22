@@ -25,6 +25,7 @@ use Flarum\Search\Database\DatabaseSearchDriver;
 use Flarum\User\Search\UserSearcher;
 use Flarum\User\User;
 use IanM\TwoFactor\Model\TwoFactor;
+use IanM\TwoFactor\OAuth\NativeSignInListener;
 use IanM\TwoFactor\OAuth\TwoFactorOAuthCheck;
 use IanM\TwoFactor\OAuth\TwoFactorOAuthListener;
 
@@ -121,7 +122,9 @@ return [
                 ->add(TwoFactorOAuthCheck::class),
 
             (new Extend\Event())
-                ->listen(\FoF\OAuth\Events\OAuthLoginSuccessful::class, TwoFactorOAuthListener::class),
+                ->listen(\FoF\OAuth\Events\OAuthLoginSuccessful::class, TwoFactorOAuthListener::class)
+                ->listen(\FoF\OAuth\Events\SigningInFromNativeApp::class, NativeSignInListener::class)
+                ->listen(\FoF\OAuth\Events\NativeSignInSuccessful::class, NativeSignInListener::class.'@handleSuccess'),
 
             (new Extend\Routes('forum'))
                 ->get('/twofactor/oauth/verify', 'twoFactor.oauth', Api\Controller\TwoFactorOAuthController::class)
