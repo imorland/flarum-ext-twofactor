@@ -10,10 +10,10 @@ export default [
     .add('two-factor', TwoFactor),
 
   new Extend.Model(User) //
-    .attribute<boolean>('twoFactorEnabled')
-    .attribute<boolean>('canDisable2FA')
+    .attribute<boolean | undefined>('twoFactorEnabled')
+    .attribute<boolean | undefined>('canDisable2FA')
     .attribute<boolean>('mustEnable2FA')
-    .attribute<number>('backupCodesRemaining')
+    .attribute<number | undefined>('backupCodesRemaining')
     .attribute<SecurityKeyJSON[]>('twoFactorSecurityKeys'),
 
   new Extend.Model(Group) //

@@ -6,6 +6,9 @@ import LinkButton from 'flarum/common/components/LinkButton';
 
 export default function extendUserSecurityPage() {
   extend('flarum/forum/components/UserSecurityPage', 'settingsItems', function (items) {
+    // Absent when the viewer may not see whether this user has 2FA on.
+    if (this.user.twoFactorEnabled() === undefined) return;
+
     items.add(
       'twoFactor',
       <FieldSet label={app.translator.trans('ianm-twofactor.forum.security.two_factor_heading')}>

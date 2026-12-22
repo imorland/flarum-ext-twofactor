@@ -28,6 +28,8 @@ This extension requires PHP 8.3 or later.
 
 This extension provides the ability to view the status of 2FA of other users (intended for admin and/or moderator use). In order for this to function correctly, you must also set the permission `Moderate Access Tokens` to at least the same group as you require for `View 2FA status of other users`.
 
+`Manage 2FA for other users` allows turning 2FA off for someone else, and shows whether they have it on. Only admins can turn it off for an admin. Opening another user's security page to do so also needs `Moderate Access Tokens`. Only the account's owner can turn 2FA on or change device.
+
 ## Installation
 
 Install with composer:
@@ -63,7 +65,7 @@ php flarum twofactor:disable <user>
 ```
 Add `--force` to skip the confirmation prompt. The user is notified, and if one of their groups requires 2FA they will be asked to set it up again.
 
-Users with the "Manage 2FA for other users" permission can also disable 2FA for another user from that user's security page, including users whose groups require 2FA.
+Users with the "Manage 2FA for other users" permission can also disable 2FA for another user from that user's security page, including users whose groups require 2FA. Only admins can do so for another admin.
 
 ### Security keys
 Once 2FA is on, users can add hardware security keys or passkeys on their security page, next to their authentication app. A key can then be used in place of a code in the log in modal, on the maintenance log in page, for password reset, `fof/oauth` sign-in and turning 2FA off, and to confirm the current device when changing device. Testing the app's codes, setting up the new device and regenerating backup codes still need a code from the app. Adding a key needs a code from the app or a key already added; a backup code isn't accepted. The app and backup codes keep working, as the way back in if a key is lost. Turning 2FA off removes the user's keys.
