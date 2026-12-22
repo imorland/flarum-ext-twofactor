@@ -7,8 +7,6 @@ export interface TwoFactorGridAttrs extends ComponentAttrs {
 }
 export default class TwoFactorGrid extends Component<TwoFactorGridAttrs> {
     user: User;
-    twoFactorEnabled: boolean;
-    canDisableTwoFactor: boolean;
     oninit(vnode: Mithril.Vnode<ComponentAttrs, this>): void;
     view(): JSX.Element;
     twoFactorItems(): ItemList<unknown>;
